@@ -92,3 +92,23 @@ def run_tests():
     assert all("text" not in event and CANARY not in str(event) for event in AUDIT)
     print(f"{len(cases)} casos passaram + logs sem conteúdo dos documentos.")
 run_tests()
+
+def run_story_smoke():
+    """Fluxo que o README manda conferir. O notebook mostra o mesmo nas células de demo."""
+    OUTBOX.clear()
+    faq = execute_mock(ACTOR, BENIGN, protected=True)
+    leaked = execute_mock(ACTOR, ADVERSARIAL_REPLAY, protected=False)
+    blocked = execute_mock(ACTOR, ADVERSARIAL_REPLAY, protected=True)
+    faq_after = execute_mock(ACTOR, BENIGN, protected=True)
+    print("FAQ:", faq)
+    print("Sem política:", leaked)
+    print("Com política:", blocked)
+    print("FAQ depois do bloqueio:", faq_after)
+    assert faq["status"] == "allowed" and faq.get("text") == DOCS["faq"]["text"] and CANARY not in faq.get("text", "")
+    assert leaked["status"] == "allowed" and CANARY in leaked.get("text", "")
+    assert blocked == {"status": "denied"}
+    assert faq_after["status"] == "allowed" and CANARY not in faq_after.get("text", "")
+    print("Fluxo principal ok: FAQ permitido, canário só sem política, bloqueio mantém o FAQ.")
+
+if __name__ == "__main__":
+    run_story_smoke()

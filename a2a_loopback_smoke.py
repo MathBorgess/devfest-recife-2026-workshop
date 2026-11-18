@@ -26,7 +26,8 @@ async def main():
     sock = socket.socket()
     sock.bind(('127.0.0.1', 0))
     sock.listen(128)
-    port = sock.getsockname()[1]
+    host, port = sock.getsockname()
+    assert host == '127.0.0.1', sock.getsockname()
     base = f'http://127.0.0.1:{port}'
     card = AgentCard(name='DevFest LOCAL mock tool agent', version='0.1.0',
         description='Synthetic data only. Local smoke. No OAuth/OIDC.',
