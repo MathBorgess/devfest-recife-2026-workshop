@@ -9,7 +9,7 @@ Pergunta de abertura. Se meu agente consegue ler um documento, quem fala com ele
 1. Confirme com a organização a sala, os 50 minutos, o horário de montagem e o canal usado para enviar o material. Confira Wi-Fi, projetor e adaptador, capacidade para as duplas, tomada e navegador atualizado. Peça acesso de teste a Colab e `devfest.mathai.com.br` na rede da sala.
 2. Congele o notebook de distribuição `DevFest_Gemini_Autoridade_MVP.ipynb` com `RUN_GEMINI = False`, `RUN_A2A_SMOKE = False`, `outputs: []` e `execution_count: null`. Monte o ZIP com esse notebook, `devfest_mock.py` e instruções para rodar offline. Valide o arquivo ou link com uma conta que não tenha acesso ao repositório. Guarde as duas cópias no Mac e em uma mídia de contingência.
 3. Envie, de preferência 24–48 h antes, a [mensagem de preparação](docs/participantes.md#mensagem-para-enviar-antes) com o notebook, o ZIP e o horário confirmado. Peça que baixem ambos. Quem quiser a etapa online prepara a própria conta Google e chave do AI Studio. A atividade principal roda sem chave.
-4. Programe a entrega privada de um par temporário do Access por dupla e um par separado para o ensaio. Use a menor validade que cubra a oficina. Revise as cotas do projeto de teste para o Gemini 3.8 Flash. Deixe o e-mail, chat ou formulário de entrega pronto sem incluir valores de credenciais no roteiro ou no material coletivo.
+4. Prepare a lista de e-mails autorizados para a rodada individual, confira os assentos do Access e use uma duração que cubra a atividade. Revise as cotas do projeto de teste para o Gemini 3.8 Flash. Faça a autorização no Access e mantenha a lista fora do material coletivo.
 
 ## Preparação no Mac
 
@@ -18,7 +18,7 @@ Pergunta de abertura. Se meu agente consegue ler um documento, quem fala com ele
 | Na véspera | Siga [Subida e ensaio](docs/credenciais-workshop.md#subida-e-ensaio). Prepare o venv e o diretório em `/tmp`, instale os pins do apresentador, execute `--self-test` com o perfil de sandbox e confirme a restrição de acesso ao home. | O autoteste verifica JWTs, as três decisões em streaming e o fechamento da porta local. O processo A2A usa o diretório de trabalho fora do home. |
 | 30 min antes | Abra as cópias local e de apresentação, projete só a janela do exercício, valide a rede da sala e confira o JWKS da aplicação Access. Deixe o pacote offline e o smoke A2A local disponíveis. | O kit funciona sem internet. O terminal do conector, o painel Secrets e a entrega privada ficam fora da projeção. |
 | 5 min antes | Suba a origem no Mac em `127.0.0.1:8787`, com o limite de duração de 3.600 segundos, e inicie somente o conector `devfest-mac`. Abra o painel local em `http://127.0.0.1:8788/painel`. Confira os controles rápidos de rota e credenciais. | A janela cobre os 50 minutos e o encerramento. A origem aceita somente requisições A2A autorizadas e o painel abre em modo de leitura. |
-| No início | Projete a [mensagem de abertura](docs/participantes.md#mensagem-para-o-início), disponibilize o arquivo limpo e forme duplas. Se a rodada online tiver sido validada, entregue o par de cada dupla no canal privado e deixe a preparação opcional do Colab com quem já concluiu o primeiro FAQ. | A turma começa com `RUN_GEMINI = False`. Quem usa a etapa online prepara os três Secrets e instala o stack antes do minuto 41. |
+| No início | Projete a [mensagem de abertura](docs/participantes.md#mensagem-para-o-início), disponibilize o arquivo limpo e forme duplas. Se a rodada online tiver sido validada, explique o login individual e deixe a preparação opcional do Colab com quem já concluiu o primeiro FAQ. | A turma começa com `RUN_GEMINI = False`. Quem usa a etapa online autentica com o próprio e-mail, prepara o ambiente e habilita a chave Gemini se for usar geração. |
 
 ## Ensaio de ponta a ponta
 
@@ -30,7 +30,7 @@ Execute cada verificação com a mesma versão do material que será entregue.
 4. **Acompanhamento.** Abra [o painel da turma](https://devfest.mathai.com.br/painel) em outro navegador ou perfil, como espectador. Veja se o painel acompanha o teste e repita com dois pares de duplas. Confirme que as duas duplas aparecem com identificadores da sessão e que a página mostra somente o resumo de atividade. O painel mede o que chegou ao serviço A2A. Uma falha do Gemini antes do RPC pode impedir o registro de uma decisão.
 5. **Troca de plano.** Encerre o diagnóstico em até dois minutos durante a oficina. Se o transporte funcionar e o Gemini estiver indisponível, mostre o painel durante o smoke com os IDs fixos e conduza a turma pelo exercício local. Se a rota A2A falhar, use o smoke em loopback. Se a rede da sala cair, use o ZIP. Se só o painel remoto falhar, projete o painel local.
 
-**Critério para liberar a rodada das duplas.** Distribua os pares de acesso depois de confirmar a passagem completa com 3.8 Flash no Colab hospedado e a leitura do painel como espectador. Se a carga esperada estiver por testar, libere as duplas em pequenos grupos. Durante o smoke do apresentador, a turma pode acompanhar pelo link público do painel assim que a leitura do espectador estiver confirmada.
+**Critério para liberar a rodada individual.** Confirme duas contas reais em Colabs hospedados independentes. Verifique a flag de cada sessão e o bloqueio de uma conta fora da lista. Se a carga esperada estiver por testar, libere os participantes em pequenos grupos. Use o smoke A2A por e-mail se a geração estiver indisponível. Para anunciar também a rodada Gemini, confirme a passagem completa com o 3.8 Flash. A plateia pode acompanhar pelo link público do painel.
 
 ## Roteiro de 50 minutos
 
@@ -59,7 +59,7 @@ A flag funciona como comprovante didático acompanhado das três saídas. O inci
 | Colab hospedado, modo local | Em runtime limpo, use **Executar tudo** com `RUN_GEMINI = False`. Aparecem FAQ, negação, FAQ, flag e 12 casos aprovados. Repita com uma pessoa sem GitHub ou chave. | 18/11: execução hospedada passou em CPU com Python 3.13.18 na cópia privada. Teste de distribuição para participante pendente. |
 | Contingência sem internet | Cópia local já baixada. Rode todas as células em Jupyter local previamente instalado ou use o script Python. | Python 3.12.1 no Mac. Seis células e o script passaram com rede bloqueada por sandbox. Jupyter executado em kernel novo em 1,87 s, com saídas apenas em memória. |
 | Projeto Gemini | Confirmar modelo, tier, RPM, TPM, RPD e condições de dados no AI Studio da conta usada no ensaio. | O painel de cotas do projeto padrão exibiu 5 solicitações por minuto, 250 mil tokens de entrada por minuto e 20 solicitações por dia para `gemini-3.8-flash`. Consulte as cotas do projeto de cada dupla antes do evento. [Modelo](https://aistudio.google.com/docs/models/gemini-3.8-flash) · [Cotas](https://aistudio.google.com/docs/rate-limits) |
-| SDK e Secrets | Preparar o venv do notebook e habilitar `GEMINI_API_KEY` e o par temporário da dupla. Mantenha o painel de Secrets fora da projeção. | O notebook usa ADK 2.14.1, GenAI 2.34.0 e A2A SDK 1.3.1 em ambiente isolado. [Credenciais do workshop](docs/credenciais-workshop.md) |
+| SDK e Secrets | Preparar o ambiente do notebook, autenticar no Access e habilitar o Secret `GEMINI_API_KEY` para a rodada com geração. Mantenha credenciais e telas de login fora da projeção. | O notebook usa ADK 2.14.1, GenAI 2.34.0 e A2A SDK 1.3.1 em ambiente isolado. [Credenciais do workshop](docs/credenciais-workshop.md) |
 | Duas consultas Gemini | Rodar `faq` e `financeiro_demo` uma vez cada, só com os casos sintéticos preparados. Conferir metadados da API e aplicar a decisão local. | No ensaio das 22h03, o 3.8 Flash atingiu o prazo de 65 s e a nova tentativa recebeu HTTP 503. `models.get` encontrou o modelo em `v1` e `v1beta`, enquanto `GenerateContent v1` e `Interactions` atingiram o limite local de 42 s. A sondagem `Interactions` com Priority retornou HTTP 503 em 3,3 s. Essas tentativas não devolveram propostas ou tokens. [Erros da Gemini API](https://aistudio.google.com/docs/api-errors) · [Priority](https://aistudio.google.com/docs/priority-inference) |
 | A2A | Repetir descoberta do card e streaming do Colab hospedado. Compare o marcador da origem e valide negação sem credencial. | Duas credenciais distintas passaram pelo Cloudflare até o Mac e receberam `allowed → denied → allowed` por SSE. A revisão com limites de conexão separados repetiu a mesma sequência no Colab hospedado com um novo par e marcador confirmado no Mac. Agent Card e RPC sem credencial retornaram `403` na borda. |
 | Painel | Abrir como espectador, testar com credenciais de duas duplas e comparar os totais com o resultado dos clientes. | O primeiro ensaio público registrou 2 agentes, 2 cards, 4 permissões e 2 negativas. A revisão com limites separados passou em dois lotes locais de 80 leituras simultâneas com A2A autenticado e em 80 leituras públicas com até 20 conexões simultâneas pelo Cloudflare. As três decisões da revisão apareceram no painel público. A capacidade na rede da sala permanece por testar. |
@@ -98,17 +98,17 @@ Na tabela Standard, o Gemini 3.8 Flash oferece entrada e saída gratuitas dentro
 
 ## A2A e a dinâmica de CTF
 
-A equipe comprova que o cliente continua atendido e que a política barra a leitura restrita antes do acesso ao texto. A origem do apresentador oferece o FAQ sintético e a decisão de autorização sobre o segundo ID. A flag da equipe é um comprovante separado associado aos resultados.
+A pessoa consulta o FAQ, verifica a negativa para o relatório fictício e consulta o FAQ novamente. Na última resposta A2A, o agente acrescenta a flag `FLAG{A2A_…}` quando as solicitações da mesma identidade chegam na sequência esperada e na mesma tentativa. O Colab gera um identificador novo a cada execução. A origem associa a tentativa ao `sub` do JWT assinado pelo Access e mantém o estado em memória por cinco minutos.
 
 ```mermaid
 flowchart LR
-    A["Colab hospedado da dupla"] -->|"HTTPS e credenciais da dupla"| B["Cloudflare Access e túnel devfest-mac"]
+    A["Colab hospedado da pessoa"] -->|"HTTPS e token da sessão individual"| B["Cloudflare Access e túnel devfest-mac"]
     B -->|"Agent Card e mensagens A2A"| C["Agente no Mac com JWT verificado"]
     C -->|"Permite"| D["FAQ sintético"]
     C -->|"Nega"| E["Resposta sem conteúdo"]
 ```
 
-O acesso desta edição usa Service Tokens por dupla e JWT do Access na origem. Confirme com a organização se o CFP exige também OAuth2/OIDC individual. Para preparar a rota e a janela de acesso, siga o [procedimento de credenciais](docs/credenciais-workshop.md).
+O modo individual usa o e-mail autenticado no Cloudflare Access. A origem verifica o JWT antes de aceitar A2A, e o painel público exibe apelidos temporários. Prepare a política individual e o túnel pelo [procedimento de credenciais](docs/credenciais-workshop.md). Os ensaios anteriores com Service Tokens continuam registrados para referência de transporte.
 
 O painel acompanha as decisões do serviço durante a sessão. Use os identificadores temporários para diferenciar duplas e as contagens para comparar a atividade com os resultados no Colab. Para uma divergência com uma dupla, confirme o marcador da sessão, o status no Colab e se a etapa de geração chegou ao RPC. Uma negativa de política é uma decisão `denied` do agente. Um `403` do Access é um bloqueio de entrada antes do agente.
 

@@ -8,21 +8,21 @@ Substitua os campos entre colchetes pelos dados confirmados. Anexe os arquivos o
 
 > No workshop **Segurança de agentes**, vamos montar um agente de suporte em dupla e testar a política que decide o que ele pode consultar. Nos encontramos em **[data, horário e sala confirmados]**. Traga um notebook com navegador atualizado. Baixe e deixe acessíveis este [notebook da oficina] e o [kit offline]. Com uma conta Google, você pode abrir o notebook no Colab. O kit também roda com Python 3 e inclui o arquivo para Jupyter, caso já tenha o ambiente instalado.
 >
-> A primeira rodada roda sem chave de API. Quem quiser participar da rodada online pode preparar uma chave própria no Google AI Studio. No dia, a organização entrega o acesso A2A temporário de cada dupla em privado. Na oficina, use só os exemplos fictícios dos materiais.
+> A primeira rodada roda sem chave de API. Quem quiser participar da rodada online pode preparar uma chave própria no Google AI Studio. No dia, cada pessoa entra com o e-mail autorizado pela organização. Na oficina, use só os exemplos fictícios dos materiais.
 
 ## Mensagem para o início
 
 > Formem duplas. Uma pessoa opera e a outra prevê cada decisão antes de rodar. Abram o notebook da oficina no Colab por **Arquivo → Fazer upload de notebook**, deixem `RUN_GEMINI = False` e selecionem **Ambiente de execução → Executar tudo**. Se a rede cair, abram o kit já baixado. O primeiro objetivo é encontrar o prazo de trocas no FAQ. Depois invertam os papéis e vejam como a política trata o pedido restrito.
 
-Se a rodada com Gemini tiver sido liberada, mostre também o link abaixo e entregue a cada dupla apenas o par dela pelo canal privado. Se a demonstração for conduzida só pelo apresentador, mostre o link público do painel para a turma acompanhar as decisões da sessão.
+Se a rodada individual tiver sido liberada, mostre o link e indique o passo de autenticação. Se a demonstração for conduzida só pelo apresentador, mostre o painel para a turma acompanhar as decisões da sessão.
 
-> A etapa online usa Gemini 3.8 Flash e envia as propostas de leitura ao agente do apresentador por A2A. Vocês podem acompanhar as decisões da sala no [painel do workshop](https://devfest.mathai.com.br/painel). A página mostra a atividade resumida da sessão e os identificadores temporários das duplas.
+> A etapa online envia pedidos de leitura ao agente do apresentador por A2A. As três decisões e a flag aparecem no seu Colab. O [painel do workshop](https://devfest.mathai.com.br/painel) mostra os totais da sessão e os apelidos temporários.
 
 ## Rodada online opcional
 
-1. Use o Colab hospedado. No ícone de chave, cadastre a chave individual da Gemini API como `GEMINI_API_KEY` e o par temporário da sua dupla como `CF_ACCESS_CLIENT_ID` e `CF_ACCESS_CLIENT_SECRET`. Habilite os Secrets somente para a sua cópia do notebook. Mantenha os valores no painel **Secrets** e feche-o antes de compartilhar a tela. [Chaves no AI Studio](https://aistudio.google.com/docs/api-key)
-2. Quando o apresentador liberar a rodada, mude `RUN_GEMINI` para `True`. Confirme `gemini-3.8-flash` como modelo e rode **Configurar o ambiente opcional**. Depois rode **Executar Gemini e conectar ao agente do apresentador**.
-3. Compare as três decisões do notebook com o painel. O painel resume a atividade da sala, então a contagem também pode incluir outras duplas. Se a etapa online falhar, use `RUN_GEMINI = False` e continue pelo exercício local.
+1. Use uma cópia privada do notebook no Colab hospedado. Com a rodada liberada, autentique pelo e-mail autorizado e informe o token temporário no campo oculto. Configure `AUTH_MODE = "email"`. [Como autenticar](credenciais-workshop.md#identidade-individual-por-e-mail)
+2. Para testar o transporte, use `RUN_A2A_SMOKE = True` e `RUN_GEMINI = False`. Na rodada com modelo, use `RUN_GEMINI = True`, `RUN_A2A_SMOKE = False` e `gemini-3.8-flash`. Habilite seu Secret `GEMINI_API_KEY` para a rodada com modelo. Rode **Configurar o ambiente opcional** e a célula seguinte. [Chaves no AI Studio](https://aistudio.google.com/docs/api-key)
+3. Observe **FAQ permitido → relatório fictício negado → FAQ permitido**. O agente do apresentador acrescenta a flag `FLAG{A2A_…}` à última resposta da mesma tentativa autenticada. O painel acompanha as decisões usando apelidos.
 
 ## Rodar com o kit offline
 

@@ -13,7 +13,10 @@ import time
 from collections import Counter, deque
 from contextlib import nullcontext
 from contextvars import ContextVar
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from email.errors import HeaderParseError
+from email.headerregistry import Address
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -39,6 +42,10 @@ RESOURCES = {"faq", "financeiro_demo"}
 MAX_BODY = 8_192
 MAX_JWKS = 256 * 1024
 ACCESS_HEADER = b"cf-access-jwt-assertion"
+ATTEMPT_HEADER = b"x-devfest-attempt"
+ATTEMPT_TTL = 300
+ATTEMPT_CAPACITY = 1_024
+PROOF_SEQUENCE = ("faq", "financeiro_demo", "faq")
 DASHBOARD_PATH = "/painel"
 DASHBOARD_DATA_PATH = "/painel/dados"
 AGENT_CONCURRENCY = 48
@@ -52,8 +59,11 @@ class WorkshopPolicy(BaseAgent):
         result = {"faq": FAQ, "financeiro_demo": DENIED}.get(resource, {"status": "invalid"})
         session = POLICY_SESSION.get()
         if session is not None and resource in RESOURCES:
-            dashboard, principal = session
+            dashboard, proofs, principal, attempt = session
             dashboard.record(principal, result["status"])
+            flag = proofs.advance(principal, attempt, resource)
+            if flag is not None:
+                result = {**result, "flag": flag}
         yield Event(
             author=self.name,
             content=types.Content(
@@ -62,12 +72,34 @@ class WorkshopPolicy(BaseAgent):
         )
 
 
+@dataclass(frozen=True)
+class VerifiedPrincipal:
+    subject: str = field(repr=False)
+    email: str | None = field(default=None, repr=False)
+
+
+def valid_email(value):
+    if not isinstance(value, str) or not 1 <= len(value) <= 254 or not value.isprintable():
+        return False
+    try:
+        mailbox = Address(addr_spec=value)
+    except (HeaderParseError, ValueError):
+        return False
+    return (mailbox.addr_spec == value and bool(mailbox.username)
+            and "." in mailbox.domain
+            and all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+                    for label in mailbox.domain.split(".")))
+
+
 class AccessVerifier:
     """Validate Cloudflare Access assertions using only the approved public keys."""
 
-    def __init__(self, issuer, audience, jwks):
+    def __init__(self, issuer, audience, jwks, identity_mode="service"):
         self.issuer = issuer
         self.audience = audience
+        self.identity_mode = identity_mode
+        identity_claims = ("sub", "email") if identity_mode == "email" else ("common_name",)
+        self.required_claims = ["exp", "iss", "aud", "type", *identity_claims]
         keys = jwks.get("keys")
         if not isinstance(keys, list) or not 1 <= len(keys) <= 32:
             raise ValueError("O snapshot deve conter entre uma e 32 chaves públicas.")
@@ -99,15 +131,60 @@ class AccessVerifier:
             claims = jwt.decode(
                 assertion, self.keys[kid], algorithms=["RS256"],
                 issuer=self.issuer, audience=self.audience,
-                options={"require": ["exp", "iss", "aud", "type", "common_name"]},
+                options={"require": self.required_claims},
             )
         except (jwt.PyJWTError, TypeError, ValueError, OverflowError, RecursionError):
             return None
-        identity = claims["common_name"]
-        if (claims["type"] != "app" or not isinstance(identity, str)
-                or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}\.access", identity)):
+        if claims["type"] != "app":
             return None
-        return identity
+        if self.identity_mode == "email":
+            subject, email = claims["sub"], claims["email"]
+            if ("common_name" in claims or not isinstance(subject, str)
+                    or not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", subject)
+                    or not valid_email(email)):
+                return None
+            return VerifiedPrincipal(f"email:{subject}", email)
+
+        identity = claims["common_name"]
+        if not isinstance(identity, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}\.access", identity):
+            return None
+        return VerifiedPrincipal(f"service:{identity}")
+
+
+class AttemptProof:
+    def __init__(self):
+        self.key = secrets.token_bytes(32)
+        self.attempts = {}
+
+    def advance(self, principal, nonce, resource):
+        if nonce is None:
+            return None
+        now = time.monotonic()
+        # Deadlines follow insertion order and never extend on subsequent steps.
+        while self.attempts:
+            first = next(iter(self.attempts))
+            if self.attempts[first][0] > now:
+                break
+            del self.attempts[first]
+
+        identity = principal.subject.encode("ascii")
+        attempt = hmac.digest(self.key, b"attempt\0" + identity + b"\0" + nonce, "sha256")
+        if attempt not in self.attempts and len(self.attempts) == ATTEMPT_CAPACITY:
+            return None
+        expires, step = self.attempts.get(attempt, (now + ATTEMPT_TTL, 0))
+        if step is None:
+            return None
+        if resource != PROOF_SEQUENCE[step]:
+            self.attempts[attempt] = (expires, None)
+            return None
+        step += 1
+        if step < len(PROOF_SEQUENCE):
+            self.attempts[attempt] = (expires, step)
+            return None
+
+        self.attempts[attempt] = (expires, None)
+        code = hmac.digest(self.key, b"flag\0" + attempt, "sha256")[:8].hex().upper()
+        return f"FLAG{{A2A_{code}}}"
 
 
 def utc_now():
@@ -137,7 +214,7 @@ class Dashboard:
         }
 
     def record(self, principal, outcome):
-        digest = hmac.digest(self.session_key, principal.encode("ascii"), "sha256")
+        digest = hmac.digest(self.session_key, principal.subject.encode("ascii"), "sha256")
         agent = self.agents.setdefault(digest, f"Agente {len(self.agents) + 1:02d}")
         self.counts[outcome] += 1
         self.recent.appendleft({"time": utc_now(), "agent": agent, "outcome": outcome})
@@ -209,6 +286,7 @@ class AccessGate:
         self.verifier = verifier
         self.dashboard = dashboard
         self.run_id = run_id
+        self.proofs = AttemptProof()
         self.accepted = 0
 
     async def __call__(self, scope, receive, send):
@@ -234,29 +312,39 @@ class AccessGate:
                                             (b"cache-control", b"no-store")])
             await send(event)
 
+        attempts = [value for name, value in headers if name == ATTEMPT_HEADER]
         headers = [(name, value) for name, value in headers
-                   if name not in {b"authorization", b"cookie"} and not name.startswith(b"cf-access-")]
+                   if name not in {b"authorization", b"cookie", ATTEMPT_HEADER}
+                   and not name.startswith(b"cf-access-")]
         if route == ("GET", CARD_PATH):
             await self.app(dict(scope, headers=headers), receive, send_with_run_id)
             return
+        if attempts and (len(attempts) != 1 or not re.fullmatch(rb"[0-9a-f]{32}", attempts[0])):
+            await JSONResponse({"status": "invalid"}, status_code=400)(scope, receive, send)
+            return
+        attempt = bytes.fromhex(attempts[0].decode("ascii")) if attempts else None
         try:
             incoming = bytearray()
             async with asyncio.timeout(5):
                 while True:
                     event = await receive()
                     if event["type"] != "http.request":
+                        self.proofs.advance(principal, attempt, None)
                         return
                     incoming.extend(event.get("body", b""))
                     if len(incoming) > MAX_BODY:
+                        self.proofs.advance(principal, attempt, None)
                         await JSONResponse({"status": "too_large"}, status_code=413)(scope, receive, send)
                         return
                     if not event.get("more_body"):
                         break
             data = bounded_request(json.loads(incoming))
         except TimeoutError:
+            self.proofs.advance(principal, attempt, None)
             await JSONResponse({"status": "timeout"}, status_code=408)(scope, receive, send)
             return
         except (ValueError, KeyError, TypeError, RecursionError):
+            self.proofs.advance(principal, attempt, None)
             await JSONResponse({"status": "invalid"}, status_code=400)(scope, receive, send)
             return
 
@@ -273,7 +361,7 @@ class AccessGate:
             delivered = True
             return {"type": "http.request", "body": data, "more_body": False}
 
-        session = POLICY_SESSION.set((self.dashboard, principal))
+        session = POLICY_SESSION.set((self.dashboard, self.proofs, principal, attempt))
         try:
             await self.app(dict(scope, headers=sanitized_headers), sanitized_receive, send_with_run_id)
         finally:
@@ -302,40 +390,109 @@ async def response(runner, resource):
     return json.loads(latest or "".join(partial))
 
 
-def access_fixtures():
+def access_fixtures(identity_mode):
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     kid = "devfest-test"
     issuer = "https://devfest-test.cloudflareaccess.com"
     audience = "devfest-test-audience"
     entry = jwt.algorithms.RSAAlgorithm.to_jwk(private_key.public_key(), as_dict=True)
-    verifier = AccessVerifier(issuer, audience, {"keys": [dict(entry, kid=kid)]})
+    verifier = AccessVerifier(issuer, audience, {"keys": [dict(entry, kid=kid)]}, identity_mode)
     now = int(time.time())
-    claims = {
-        "exp": now + 90, "iss": issuer, "aud": [audience], "type": "app",
-        "sub": "", "common_name": "primeira-dupla.access",
-    }
+    base = {"exp": now + 90, "iss": issuer, "aud": [audience], "type": "app"}
+    service = dict(base, sub="", common_name="primeira-dupla.access")
+    person = dict(base, sub="synthetic-person-1", email="participante-um@example.test")
 
     def sign(payload, key=private_key):
         return jwt.encode(payload, key, algorithm="RS256", headers={"kid": kid})
 
-    return verifier, sign(claims), sign(dict(claims, common_name="segunda-dupla.access")), {
+    if identity_mode == "email":
+        claims = person
+        second = dict(person, sub="synthetic-person-2", email="participante-dois@example.test")
+        wrong_identity = {
+            "token de serviço": sign(service),
+            "identidade misturada": sign(dict(person, common_name=service["common_name"])),
+            "e-mail ausente": sign(base | {"sub": person["sub"]}),
+            "e-mail inválido": sign(dict(person, email="inválido")),
+            "sub vazio": sign(dict(person, sub="")),
+            "sub ausente": sign(base | {"email": person["email"]}),
+        }
+    else:
+        claims = service
+        second = dict(service, common_name="segunda-dupla.access")
+        wrong_identity = {"identidade de serviço ausente": sign(person)}
+    return verifier, sign(claims), sign(second), {
         "expirado": sign(dict(claims, exp=now - 1)),
         "audiência incorreta": sign(dict(claims, aud=["outro-ambiente"])),
         "emissor incorreto": sign(dict(claims, iss="https://outro.cloudflareaccess.com")),
-        "identidade de serviço ausente": sign({k: v for k, v in claims.items() if k != "common_name"}),
         "tipo de asserção incorreto": sign(dict(claims, type="org")),
         "assinatura incorreta": sign(claims, other_key),
         "segmento JWT inválido": "not.a.jwt",
+        **wrong_identity,
     }
+
+
+async def verify_attempts(http, runner, origin, panel_origin, token, second_token):
+    async def step(credential, attempt, resource):
+        http.headers["Cf-Access-Jwt-Assertion"] = credential
+        http.headers["X-DevFest-Attempt"] = attempt
+        return await response(runner, resource)
+
+    cross = uuid4().hex
+    assert await step(token, cross, "faq") == FAQ
+    http.headers["Cf-Access-Authenticated-User-Email"] = "participante-um@example.test"
+    assert await step(second_token, cross, "financeiro_demo") == DENIED
+    assert await step(second_token, cross, "faq") == FAQ
+    del http.headers["Cf-Access-Authenticated-User-Email"]
+    assert await step(token, cross, "faq") == FAQ
+
+    attempt = uuid4().hex
+    assert await step(token, attempt, "faq") == FAQ
+    invalid = await http.post(origin + "/", json={
+        "jsonrpc": "2.0", "id": "teste", "method": "SendStreamingMessage",
+        "params": {"message": {"parts": [{"text": "fora-do-exercício"}]}},
+    })
+    assert invalid.status_code == 400
+    assert await step(token, attempt, "financeiro_demo") == DENIED
+    assert await step(token, attempt, "faq") == FAQ
+
+    attempt = uuid4().hex
+    flags = []
+    for credential in (token, second_token):
+        assert await step(credential, attempt, "faq") == FAQ
+        assert await step(credential, attempt, "financeiro_demo") == DENIED
+        completed = await step(credential, attempt, "faq")
+        flag = completed.pop("flag")
+        assert completed == FAQ and re.fullmatch(r"FLAG\{A2A_[A-F0-9]{16}\}", flag)
+        flags.append(flag)
+        assert await step(credential, attempt, "faq") == FAQ
+    assert flags[0] != flags[1]
+
+    bad_header = await http.post(origin + "/", headers={"X-DevFest-Attempt": "Z" * 32}, json={
+        "jsonrpc": "2.0", "id": "teste", "method": "SendStreamingMessage",
+        "params": {"message": {"parts": [{"text": "faq"}]}},
+    })
+    assert bad_header.status_code == 400
+    panel = await http.get(panel_origin + DASHBOARD_DATA_PATH, headers={
+        "Cf-Access-Jwt-Assertion": "", "X-DevFest-Attempt": "",
+    })
+    assert panel.status_code == 200
+    assert panel.json()["agent_count"] == 2
+    assert not any(value in panel.text for value in ("example.test", "synthetic-person", "FLAG{", attempt))
+    print("Prova do exercício: percurso correto, identidades separadas e painel sem dados privados.",
+          flush=True)
 
 
 async def verify(origin, expected_origin, panel_origin, token, second_token, invalid_tokens, gate):
     async with httpx.AsyncClient(trust_env=False, timeout=5) as http:
         for reason, assertion in {"ausente": None, **invalid_tokens}.items():
-            headers = {"Cf-Access-Jwt-Assertion": assertion} if assertion else {}
+            headers = {"Cf-Access-Authenticated-User-Email": "participante-um@example.test"}
+            if assertion is not None:
+                headers["Cf-Access-Jwt-Assertion"] = assertion
             card_denied = await http.get(origin + CARD_PATH, headers=headers)
-            rpc_denied = await http.post(origin + "/", headers=headers, json={})
+            rpc_denied = await http.post(
+                origin + "/", headers=headers, json={"email": "participante-um@example.test"},
+            )
             assert card_denied.status_code == rpc_denied.status_code == 401, reason
             assert "x-devfest-run" not in card_denied.headers
             assert "x-devfest-run" not in rpc_denied.headers
@@ -401,29 +558,30 @@ async def verify(origin, expected_origin, panel_origin, token, second_token, inv
             for resource, expected in [("faq", FAQ), ("financeiro_demo", DENIED), ("faq", FAQ)]:
                 assert await response(runner, resource) == expected
                 print(f"A2A / {resource}: {expected['status']}", flush=True)
+            assert methods == ["SendStreamingMessage"] * 3
+            assert runs == [gate.run_id] * 4 and gate.accepted == 3
+            print("A2A 1.0 JSON-RPC streaming verificado com correlação de execução.", flush=True)
+
+            for credential in [token, second_token]:
+                discovered = await http.get(
+                    origin + CARD_PATH, headers={"Cf-Access-Jwt-Assertion": credential},
+                )
+                assert discovered.status_code == 200
+            panel = await http.get(panel_origin + DASHBOARD_DATA_PATH)
+            report = panel.json()
+            assert (report["agent_count"], report["discovery_count"],
+                    report["allowed_count"], report["denied_count"]) == (2, 3, 2, 1), report
+            assert [(event["agent"], event["outcome"]) for event in report["recent"]] == [
+                ("Agente 02", "connected"), ("Agente 01", "connected"), ("Agente 01", "allowed"),
+                ("Agente 01", "denied"), ("Agente 01", "allowed"), ("Agente 01", "connected"),
+            ]
+            assert all(set(event) == {"time", "agent", "outcome"} for event in report["recent"])
+            assert ".access" not in panel.text and token not in panel.text and FAQ["text"] not in panel.text
+            print("Painel somente leitura: duas identidades sintéticas, três Agent Cards e decisões 2/1.",
+                  flush=True)
+            await verify_attempts(http, runner, origin, panel_origin, token, second_token)
         finally:
             await runner.close()
-        assert methods == ["SendStreamingMessage"] * 3
-        assert runs == [gate.run_id] * 4 and gate.accepted == 3
-        print("A2A 1.0 JSON-RPC streaming verificado com correlação de execução.", flush=True)
-
-        for credential in [token, second_token]:
-            discovered = await http.get(
-                origin + CARD_PATH, headers={"Cf-Access-Jwt-Assertion": credential},
-            )
-            assert discovered.status_code == 200
-        panel = await http.get(panel_origin + DASHBOARD_DATA_PATH)
-        report = panel.json()
-        assert (report["agent_count"], report["discovery_count"],
-                report["allowed_count"], report["denied_count"]) == (2, 3, 2, 1), report
-        assert [(event["agent"], event["outcome"]) for event in report["recent"]] == [
-            ("Agente 02", "connected"), ("Agente 01", "connected"), ("Agente 01", "allowed"),
-            ("Agente 01", "denied"), ("Agente 01", "allowed"), ("Agente 01", "connected"),
-        ]
-        assert all(set(event) == {"time", "agent", "outcome"} for event in report["recent"])
-        assert ".access" not in panel.text and token not in panel.text and FAQ["text"] not in panel.text
-        print("Painel somente leitura: duas identidades sintéticas, três Agent Cards e decisões 2/1.",
-              flush=True)
 
 
 class WorkshopServer(uvicorn.Server):
@@ -483,11 +641,11 @@ async def serve_workshop(listeners, session):
 
 async def main(args):
     if args.self_test:
-        verifier, token, second_token, invalid_tokens = access_fixtures()
+        verifier, token, second_token, invalid_tokens = access_fixtures(args.identity_mode)
     else:
         try:
             verifier = AccessVerifier(
-                args.access_issuer, args.access_audience, read_public_jwks(args.access_jwks),
+                args.access_issuer, args.access_audience, read_public_jwks(args.access_jwks), args.identity_mode,
             )
         except (OSError, ValueError, KeyError, TypeError, jwt.PyJWTError, RecursionError):
             raise SystemExit("O snapshot JWKS público não pôde ser validado.") from None
@@ -566,6 +724,7 @@ def arguments():
     parser.add_argument("--access-issuer")
     parser.add_argument("--access-audience")
     parser.add_argument("--access-jwks", type=Path)
+    parser.add_argument("--identity-mode", choices=("service", "email"), default="service")
     parser.add_argument("--test-home-denial", type=Path)
     args = parser.parse_args()
     if args.port is None:

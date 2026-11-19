@@ -13,10 +13,10 @@ O [guia da turma](docs/participantes.md) reúne os materiais, o preparo e os pas
 ## Etapa online com Gemini e A2A
 
 1. Use um runtime hospedado do Colab. A pessoa que executa o notebook cadastra a própria chave da Gemini API em **Secrets** (ícone de chave), com o nome `GEMINI_API_KEY`. Confira o projeto e a cota no [Google AI Studio](https://aistudio.google.com/api-keys).
-2. Receba da organização o par temporário da sua dupla. Cadastre o Client ID em `CF_ACCESS_CLIENT_ID` e o Client Secret em `CF_ACCESS_CLIENT_SECRET`. Habilite **Acesso ao notebook** para os três Secrets. Cole os valores diretamente no painel de Secrets.
+2. Para a rodada individual, use `AUTH_MODE = "email"` e autentique pelo endereço autorizado pela organização. Passe a credencial temporária no campo oculto do Colab ou em `CF_ACCESS_USER_TOKEN`. A configuração de ensaio com Service Token continua disponível ao apresentador. [Credenciais e login](docs/credenciais-workshop.md)
 3. Quando a organização liberar `https://devfest.mathai.com.br`, ajuste `RUN_GEMINI = True` na configuração da seção online. Execute a célula de configuração e, depois, a célula de teste remoto. Observe as três decisões esperadas `allowed → denied → allowed` e o marcador da sessão.
 4. Use `gemini-3.8-flash`, o modelo padrão. Para demonstrar o Hydrogen, selecione `gemini-4-hydrogen` e execute novamente as duas células. Se faltar acesso ao serviço ou uma credencial, volte a `RUN_GEMINI = False` e siga com a atividade local.
-5. Durante a sessão, acompanhe a atividade em [devfest.mathai.com.br/painel](https://devfest.mathai.com.br/painel).
+5. No modo por e-mail, a terceira resposta inclui a flag da tentativa. Durante a sessão, acompanhe as decisões e os apelidos temporários em [devfest.mathai.com.br/painel](https://devfest.mathai.com.br/painel).
 
 Use os exemplos fictícios fornecidos. Antes de compartilhar uma cópia, volte ao modo local e limpe as saídas.
 
