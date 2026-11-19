@@ -68,6 +68,10 @@ A flag funciona como comprovante didático acompanhado das três saídas. O inci
 
 Em 27/11, revisar a demo e repetir o ensaio com o projeto do evento. Em 29/11, rodar o percurso iniciante, medir a distribuição das credenciais e testar a troca para offline. Em 03/12, ensaiar com o kit congelado, verificar rede/projeção e guardar a versão por hash.
 
+Em 19/11, uma chamada curta ao Gemini 3.8 Flash pela Gemini Developer API retornou HTTP 503 em 2,0 s. O teste chegou diretamente à API com um pedido sintético. [Erros da Gemini API](https://aistudio.google.com/docs/api-errors)
+
+O ensaio individual de 19/11 confirmou a abertura do login a partir do Colab hospedado e a entrega do código do Access à conta de ensaio. A sessão de transferência terminou antes da confirmação do código. Em loopback, duas identidades sintéticas assinadas completaram o A2A e receberam flags distintas. A regra temporária foi desvinculada após o ensaio.
+
 ### Gemini, custos e resultados observados
 
 Em 18/11, as duas conversas independentes no Playground usaram Gemini 3.5 Flash-Lite sem chave de API selecionada e com busca desativada. O Playground exibiu uma contagem por conversa. Os valores abaixo são os da interface.
