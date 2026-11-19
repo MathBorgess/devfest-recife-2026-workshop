@@ -17,7 +17,7 @@ Pergunta de abertura. Se meu agente consegue ler um documento, quem fala com ele
 |---|---|---|
 | Na véspera | Siga [Subida e ensaio](docs/credenciais-workshop.md#subida-e-ensaio). Prepare o venv e o diretório em `/tmp`, instale os pins do apresentador, execute `--self-test` com o perfil de sandbox e confirme a restrição de acesso ao home. | O autoteste verifica JWTs, as três decisões em streaming e o fechamento da porta local. O processo A2A usa o diretório de trabalho fora do home. |
 | 30 min antes | Abra as cópias local e de apresentação, teste o HDMI, valide a rede da sala e confira o JWKS da aplicação Access. Deixe o pacote offline e o smoke A2A local disponíveis. | O kit funciona sem internet. O terminal do conector, o painel Secrets e a entrega privada ficam fora da projeção. |
-| 5 min antes | Suba a origem no Mac em `127.0.0.1:8787`, com o limite de duração de 3.600 segundos, e inicie somente o conector `devfest-mac`. Abra o painel local em `http://127.0.0.1:8788/painel`. Confira os controles rápidos de rota e credenciais. | A janela cobre os 50 minutos e o encerramento. A origem aceita somente requisições A2A autorizadas e o painel abre em modo de leitura. |
+| 5 min antes | Suba a origem no Mac em `127.0.0.1:8787` com `--identity-mode email`, limite de duração de 3.600 segundos e somente o conector `devfest-mac`. Abra o painel local em `http://127.0.0.1:8788/painel`. Confira os controles rápidos de rota e credenciais. | A janela cobre os 50 minutos e o encerramento. A origem aceita somente requisições A2A autorizadas e o painel abre em modo de leitura. |
 | No início | Projete a [mensagem de abertura](docs/participantes.md#mensagem-para-o-início), disponibilize o arquivo limpo e forme duplas. Se a rodada online tiver sido validada, explique o login individual e deixe a preparação opcional do Colab com quem já concluiu o primeiro FAQ. | A turma começa com `RUN_GEMINI = False`. Quem usa a etapa online autentica com o próprio e-mail, prepara o ambiente e habilita a chave Gemini se for usar geração. |
 
 ## Ensaio de ponta a ponta
@@ -78,9 +78,11 @@ Ainda em 19/11, um reteste em Colab hospedado com Python 3.13.18, ADK 2.14.1 e G
 
 Uma verificação local do HTML e do JSON do painel, com duas identidades sintéticas e o serviço A2A real, registrou seis respostas SSE, duas flags nos clientes e quatro permissões e duas negações no painel. O JavaScript exibiu os totais e os 12 eventos mais recentes. O painel usou apelidos temporários. O ensaio público simultâneo com duas contas reais continua pendente.
 
+O autoteste por e-mail passou no Mac confinado com duas identidades sintéticas. Na verificação da subida em loopback, o Agent Card e o RPC sem credenciais retornaram `401`, o painel respondeu `200` com os contadores zerados e as duas portas fecharam no fim da janela. O convite inclui a instalação do `cloudflared` só para quem pretende usar o A2A ao vivo.
+
 ### Kit offline conferido
 
-O arquivo de envio `devfest-recife-2026-kit-offline.zip` inclui `DevFest_Gemini_Autoridade_MVP.ipynb`, `devfest_mock.py` e `LEIA-ME.md`. O notebook e o script extraídos são idênticos aos arquivos da revisão `ce7535b`. Nesse ZIP, o SHA-256 é `fa23a1aff2938786bb556fb1f97a90f94fa714fb895fdf26d465d231dc341942`. Confira o arquivo com `unzip -t` e `shasum -a 256` antes de enviá-lo.
+O arquivo de envio `devfest-recife-2026-kit-offline.zip` inclui `DevFest_Gemini_Autoridade_MVP.ipynb`, `devfest_mock.py` e `LEIA-ME.md`. O notebook e o script extraídos são idênticos aos arquivos da revisão `ce7535b`. O `LEIA-ME.md` avulso explica onde extrair e executar. O SHA-256 desta cópia é `b8f8e2038c244b6f220f567c9121ac4423d1ec429194bd5c4d8fb6041b99bec2`. Confira com `unzip -t` e `shasum -a 256` antes de enviar.
 
 Em 19/11, o notebook extraído rodou em um kernel Jupyter novo e o script rodou com Python 3.12.1. Com acesso à rede bloqueado, ambos passaram os 12 casos, exibiram as três decisões e retornaram a flag local. O script levou 0,049 s. O notebook levou 3,742 s contando o processo Jupyter completo, com as saídas em memória. O ensaio cronometrado com uma pessoa iniciante continua pendente.
 

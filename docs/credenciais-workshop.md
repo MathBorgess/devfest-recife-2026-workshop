@@ -6,7 +6,9 @@ O Colab hospedado usa Gemini para classificar dois pedidos fictícios. A políti
 
 1. Confirme o número de inscritos e os assentos disponíveis em Zero Trust. Na aplicação **DevFest Recife A2A**, configure uma política **Allow** com os endereços autorizados em **Include → Emails**. Para usar código por e-mail, habilite **One-time PIN** na aplicação e exija o método na política. Para usar Google, habilite a integração Google aprovada e restrinja a política a esse método. Comece com dois endereços de ensaio. [Política por e-mail](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/common-policies/#allow-contractor-access-with-email-based-authentication) · [Assentos do Access](https://developers.cloudflare.com/cloudflare-one/team-and-resources/users/seat-management/)
 2. Suba a origem com `--identity-mode email`. O Mac valida a assinatura, o emissor, a audiência e o prazo do JWT de aplicação do Access. Exige `email` e `sub` assinados, usa `sub` para vincular a tentativa à pessoa e mostra um apelido no painel público. A política do Access decide quais endereços podem entrar. [JWT com identidade](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/#identity-based-authentication)
-3. Cada pessoa autentica no navegador pelo `cloudflared access login --quiet --app=https://devfest.mathai.com.br/.well-known/agent-card.json`. Esse comando pode rodar em ambiente sem interface gráfica e fornece a URL de login para abrir no navegador. Recupere o token de aplicação localmente com `cloudflared access token --app=https://devfest.mathai.com.br/.well-known/agent-card.json`, capturando a saída em memória ou canal privado. No Colab use `AUTH_MODE = "email"` e informe o token no campo oculto durante o ensaio, ou habilite o Secret individual `CF_ACCESS_USER_TOKEN`. [Login por CLI](https://developers.cloudflare.com/cloudflare-one/tutorials/cli/)
+3. Antes da atividade online, cada pessoa instala o `cloudflared` no computador e confirma a instalação com `cloudflared --version` no terminal pessoal. No Windows, se usar o executável avulso, renomeie para `cloudflared.exe` e use `./cloudflared.exe` no PowerShell aberto nessa pasta. [Instalação por sistema](https://developers.cloudflare.com/tunnel/downloads/)
+
+   Para entrar, execute `cloudflared access login --quiet --app=https://devfest.mathai.com.br/.well-known/agent-card.json` e siga o link de login no navegador. Digite o código recebido somente na página do Cloudflare. Copie o token da aplicação diretamente para a área de transferência com o comando do notebook para seu sistema. No Colab, use `AUTH_MODE = "email"` e cole no campo oculto ou no Secret individual `CF_ACCESS_USER_TOKEN`. Depois limpe a área de transferência. [Login por CLI](https://developers.cloudflare.com/cloudflare-one/tutorials/cli/)
 4. Teste duas contas autorizadas em dois Colabs hospedados independentes, com `RUN_A2A_SMOKE = True` e `RUN_GEMINI = False`. Cada pessoa deve obter as três decisões A2A e sua própria flag. O apresentador confere o marcador do Mac, dois apelidos e duas negativas no painel. Confira que uma conta fora da política fica bloqueada, e que um JWT expirado ou de outra audiência é recusado. Depois repita com `RUN_GEMINI = True` para verificar a geração.
 
 Feche a janela removendo a política temporária ou seus endereços de ensaio e revogando as sessões da aplicação conforme o procedimento do Access. Remova apenas credenciais locais do ensaio. [Sessões Access](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/)
@@ -55,7 +57,7 @@ Se a preparação for automatizada por API, reserve as permissões administrativ
    EOF
    env -i /usr/bin/sandbox-exec -f apresentador.sb \
      .venv/bin/python -B apresentador_a2a.py \
-     --self-test --test-home-denial "$home_probe"
+     --self-test --identity-mode email --test-home-denial "$home_probe"
    ```
 
 2. Use os valores de `ACCESS_ISSUER` e `ACCESS_AUDIENCE` da aplicação. Baixe o JWKS público antes de iniciar o processo confinado. Execute este passo a partir do diretório de ensaio em `/tmp`, com o mesmo perfil do autoteste. O ADK consulta o diretório de trabalho ao processar a primeira requisição.
@@ -66,9 +68,11 @@ Se a preparação for automatizada por API, reserve as permissões administrativ
    env -i /usr/bin/sandbox-exec -f apresentador.sb \
      .venv/bin/python -B apresentador_a2a.py \
      --port 8787 --dashboard-port 8788 --advertised-host devfest.mathai.com.br --duration 3600 \
-     --access-issuer "$ACCESS_ISSUER" --access-audience "$ACCESS_AUDIENCE" \
+     --identity-mode email --access-issuer "$ACCESS_ISSUER" --access-audience "$ACCESS_AUDIENCE" \
      --access-jwks access-jwks.json
    ```
+
+   Use `--identity-mode service` nos dois comandos ao repetir o ensaio legado com Service Tokens.
 
 3. Inicie apenas o conector do túnel `devfest-mac`, em primeiro plano, para a janela do ensaio. Cole o token do conector quando o terminal solicitar. O comando o passa por ambiente ao processo. A origem escuta em loopback e o perfil bloqueia o acesso ao home. O Colab usa HTTPS verificado até o Access. [Parâmetros do cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/#token)
 
@@ -81,9 +85,9 @@ Se a preparação for automatizada por API, reserve as permissões administrativ
      cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:0 run
    )
    ```
-4. Abra um runtime hospedado limpo do Colab. Primeiro verifique que, sem o par do Access, o card e o RPC não são entregues. Em seguida, configure o token de ensaio no painel **Secrets** e rode a etapa online.
+4. Abra um runtime hospedado limpo do Colab. Primeiro confirme que o Access impede que o Agent Card e o RPC cheguem ao Mac sem credenciais. Para o modo `email`, siga o [login individual](#identidade-individual-por-e-mail) e rode a etapa online. Para o modo `service`, configure os dois Secrets de Access antes de executar o notebook.
 5. Confirme a descoberta do Agent Card, três respostas JSON-RPC com `Content-Type: text/event-stream` e a sequência `allowed → denied → allowed`. Compare o marcador `X-DevFest-Run` visto no Colab com a sessão do Mac. Registre horário, transporte, estados e marcador, mantendo credenciais e dados pessoais fora do registro.
-6. Use `gemini-3.8-flash` como padrão. Se a rota, a autenticação, o streaming ou a geração falharem, siga com o modo local para a turma. O túnel nomeado preserva SSE quando a origem emite `text/event-stream`. [Streaming no Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/troubleshoot-tunnels/common-errors/#cloudflare-tunnel-is-buffering-my-streaming-response-instead-of-streaming-it-live) · [Streaming no A2A](https://a2a-protocol.org/latest/specification/#942-sendstreamingmessage)
+6. Use `gemini-3.8-flash` para a rodada com geração. Se o modelo estiver indisponível, use o smoke A2A com os casos fixos. Se a rota, a autenticação ou o streaming falharem, siga com o exercício local para a turma. O túnel nomeado preserva SSE quando a origem emite `text/event-stream`. [Streaming no Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/troubleshoot-tunnels/common-errors/#cloudflare-tunnel-is-buffering-my-streaming-response-instead-of-streaming-it-live) · [Streaming no A2A](https://a2a-protocol.org/latest/specification/#942-sendstreamingmessage)
 7. Abra `http://127.0.0.1:8788/painel` no Mac ou [o painel remoto](https://devfest.mathai.com.br/painel) em uma janela anônima enquanto o conector está ativo. O painel conta identidades autenticadas, consultas de Agent Card e decisões do executor. Usa apelidos como `Agente 01`, derivados em memória a partir da identidade assinada pelo Access. A API guarda até 24 eventos, e a página mostra os 12 mais recentes. O histórico zera ao reiniciar.
 8. Para isolar o transporte, rode a etapa online no Colab com `RUN_GEMINI = False` e `RUN_A2A_SMOKE = True`. O teste usa a autenticação selecionada e os IDs fixos do exercício. Passe para `RUN_GEMINI = True` e `RUN_A2A_SMOKE = False` para validar a geração e a integração com o 3.8 Flash. Confira que o painel abre sem credenciais. Sem autenticação, o Agent Card e o RPC devem redirecionar para o login ou ser bloqueados pelo Access, conforme a política.
 

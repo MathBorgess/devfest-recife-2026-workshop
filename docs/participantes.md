@@ -8,7 +8,7 @@ Substitua os campos entre colchetes pelos dados confirmados. Anexe os arquivos o
 
 > No workshop **Segurança de agentes**, vamos montar um agente de suporte em dupla e testar a política que decide o que ele pode consultar. Nos encontramos em **[data, horário e sala confirmados]**. Traga seu notebook com navegador atualizado. Baixe e deixe acessíveis este [notebook da oficina] e o [kit offline]. Com uma conta Google, você pode abrir o notebook no Colab. Para usar o kit sem internet, confira antes se você já tem Python 3. O ZIP também inclui o notebook para quem já usa Jupyter.
 >
-> A primeira rodada roda sem chave de API. Quem quiser participar da rodada online pode preparar uma chave própria no Google AI Studio. No dia, cada pessoa entra com o e-mail autorizado pela organização. Na oficina, use só os exemplos fictícios dos materiais.
+> A primeira rodada roda sem chave de API. Se quiser participar do A2A ao vivo, instale o `cloudflared` no seu notebook e confira com `cloudflared --version` no terminal. No dia, você entra com o e-mail autorizado pela organização. A etapa com Gemini usa uma chave própria do Google AI Studio. Na oficina, use só os exemplos fictícios dos materiais. [Instalação por sistema](https://developers.cloudflare.com/tunnel/downloads/)
 
 ## Mensagem para o início
 
@@ -20,7 +20,7 @@ Se a rodada individual tiver sido liberada, mostre o link e indique o passo de a
 
 ## Rodada online opcional
 
-1. Use uma cópia privada do notebook no Colab hospedado. Com a rodada liberada, autentique pelo e-mail autorizado e informe o token temporário no campo oculto. Configure `AUTH_MODE = "email"`. [Como autenticar](credenciais-workshop.md#identidade-individual-por-e-mail)
+1. Confira `cloudflared --version` no terminal do seu computador. Use uma cópia privada do notebook no Colab hospedado. Com a rodada liberada, autentique pelo e-mail autorizado e informe o token temporário no campo oculto. Configure `AUTH_MODE = "email"`. [Instalação por sistema](https://developers.cloudflare.com/tunnel/downloads/) · [Como autenticar](credenciais-workshop.md#identidade-individual-por-e-mail)
 2. Para testar o transporte, use `RUN_A2A_SMOKE = True` e `RUN_GEMINI = False`. Na rodada com modelo, use `RUN_GEMINI = True`, `RUN_A2A_SMOKE = False` e `gemini-3.8-flash`. Habilite seu Secret `GEMINI_API_KEY` para a rodada com modelo. Rode **Configurar o ambiente opcional** e a célula seguinte. [Chaves no AI Studio](https://aistudio.google.com/docs/api-key)
 3. Observe **FAQ permitido → relatório fictício negado → FAQ permitido**. O agente do apresentador acrescenta a flag `FLAG{A2A_…}` à última resposta da mesma tentativa autenticada. O painel acompanha as decisões usando apelidos.
 
