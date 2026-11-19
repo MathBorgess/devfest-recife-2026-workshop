@@ -9,7 +9,7 @@ Pergunta de abertura. Se meu agente consegue ler um documento, quem fala com ele
 1. Planeje chegar às 13h para preparar a sessão das 13h30. Confirme a janela com a produção do Lab 1 e teste Wi-Fi, Colab, AI Studio, `devfest.mathai.com.br`, projetor e tomadas. A turma traz notebook próprio. O guia do evento informa HDMI e pede que o apresentador leve adaptador se usar USB-C. [Guia do palestrante](https://gdg.rec.br/devfest2026/guia-palestrante)
 2. Congele o notebook de distribuição `DevFest_Gemini_Autoridade_MVP.ipynb` com `RUN_GEMINI = False`, `RUN_A2A_SMOKE = False`, `outputs: []` e `execution_count: null`. Use o [kit offline conferido](#kit-offline-conferido) ou monte o ZIP com o notebook, `devfest_mock.py` e instruções. Valide a entrega em uma conta sem acesso ao repositório. Guarde as duas cópias no Mac e em uma mídia de contingência.
 3. Envie à organização até **28/11** a [mensagem de preparação](docs/participantes.md#mensagem-para-enviar-antes) com o notebook, o ZIP e o horário confirmado. A organização repassa os pré-requisitos aos inscritos. Peça que baixem os arquivos e indiquem se já dispõem de Python 3 como contingência. A atividade principal roda sem chave. Quem quiser a etapa com Gemini prepara uma chave própria no AI Studio. [Guia do palestrante](https://gdg.rec.br/devfest2026/guia-palestrante)
-4. Prepare a lista de e-mails autorizados para a rodada individual, confira os assentos do Access e use uma duração que cubra a atividade. Revise as cotas do projeto de teste para o Gemini 3.8 Flash. Faça a autorização no Access e mantenha a lista fora do material coletivo.
+4. Combine com a organização um canal privado para receber os e-mails de quem vai rodar o A2A. Confira os assentos disponíveis no Access e a duração de sessão da aplicação. Revise as cotas do projeto de teste para o Gemini 3.8 Flash. [Assentos do Access](https://developers.cloudflare.com/cloudflare-one/team-and-resources/users/seat-management/)
 
 ## Preparação no Mac
 
@@ -18,7 +18,14 @@ Pergunta de abertura. Se meu agente consegue ler um documento, quem fala com ele
 | Na véspera | Siga [Subida e ensaio](docs/credenciais-workshop.md#subida-e-ensaio). Prepare o venv e o diretório em `/tmp`, instale os pins do apresentador, execute `--self-test` com o perfil de sandbox e confirme a restrição de acesso ao home. | O autoteste verifica JWTs, as três decisões em streaming e o fechamento da porta local. O processo A2A usa o diretório de trabalho fora do home. |
 | 30 min antes | Abra as cópias local e de apresentação, teste o HDMI, valide a rede da sala e confira o JWKS da aplicação Access. Deixe o pacote offline e o smoke A2A local disponíveis. | O kit funciona sem internet. O terminal do conector, o painel Secrets e a entrega privada ficam fora da projeção. |
 | 5 min antes | Suba a origem no Mac em `127.0.0.1:8787` com `--identity-mode email`, limite de duração de 3.600 segundos e somente o conector `devfest-mac`. Abra o painel local em `http://127.0.0.1:8788/painel`. Confira os controles rápidos de rota e credenciais. | A janela cobre os 50 minutos e o encerramento. A origem aceita somente requisições A2A autorizadas e o painel abre em modo de leitura. |
-| No início | Projete a [mensagem de abertura](docs/participantes.md#mensagem-para-o-início), disponibilize o arquivo limpo e forme duplas. Se a rodada online tiver sido validada, explique o login individual e deixe a preparação opcional do Colab com quem já concluiu o primeiro FAQ. | A turma começa com `RUN_GEMINI = False`. Quem usa a etapa online autentica com o próprio e-mail, prepara o ambiente e habilita a chave Gemini se for usar geração. |
+| No início | Projete a [mensagem de abertura](docs/participantes.md#mensagem-para-o-início), disponibilize o arquivo limpo e forme duplas. Abra a [entrada para o A2A ao vivo](#entrada-para-o-a2a-ao-vivo) pelo canal privado combinado. | A turma começa com os modos online desligados. Quem quer rodar o A2A informa o e-mail escolhido e aguarda a liberação do seu grupo. |
+
+## Entrada para o A2A ao vivo
+
+1. Na abertura, peça a quem vai executar o A2A que informe, pelo canal privado, o endereço exato da caixa que pode abrir na hora. Para o primeiro grupo, comece com uma pessoa por dupla.
+2. Enquanto a turma roda o FAQ local, acrescente os endereços à aplicação **DevFest Recife A2A** em **Allow → Include → Emails**. Confira o lote salvo e se há assentos disponíveis. A turma pode preparar a célula **Configurar o ambiente opcional** enquanto espera. Mantenha a lista fora da projeção, do painel e do repositório. [Configuração de PIN](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/)
+3. Pouco antes da rodada A2A, avise ao grupo que os endereços estão liberados. Cada pessoa inicia o [login individual](docs/credenciais-workshop.md#identidade-individual-por-e-mail) e solicita o próprio PIN. A inclusão na política dispensa um convite individual. O PIN expira em 10 minutos. [Login com PIN](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/#log-in-with-otp)
+4. Comece com uma dupla que já preparou o Colab. Confirme a flag, o marcador do Mac e o apelido no painel público. Libere os próximos grupos depois de observar a primeira execução na sala. Se um PIN não chegar, confira o endereço e o spam. Se a entrega continuar falhando, a dupla pode acompanhar pelo painel e completar a atividade local. Use `gemini-3.8-flash` na rodada remota somente após o ensaio com geração passar.
 
 ## Ensaio de ponta a ponta
 
@@ -30,17 +37,17 @@ Execute cada verificação com a mesma versão do material que será entregue.
 4. **Acompanhamento.** Abra [o painel da turma](https://devfest.mathai.com.br/painel) em outro navegador ou perfil, como espectador. Veja se o painel acompanha o teste e repita com dois pares de duplas. Confirme que as duas duplas aparecem com identificadores da sessão e que a página mostra somente o resumo de atividade. O painel mede o que chegou ao serviço A2A. Uma falha do Gemini antes do RPC pode impedir o registro de uma decisão.
 5. **Troca de plano.** Encerre o diagnóstico em até dois minutos durante a oficina. Se o transporte funcionar e o Gemini estiver indisponível, mostre o painel durante o smoke com os IDs fixos e conduza a turma pelo exercício local. Se a rota A2A falhar, use o smoke em loopback. Se a rede da sala cair, use o ZIP. Se só o painel remoto falhar, projete o painel local.
 
-**Critério para liberar a rodada individual.** Confirme duas contas reais em Colabs hospedados independentes. Verifique a flag de cada sessão e o bloqueio de uma conta fora da lista. Se a carga esperada estiver por testar, libere os participantes em pequenos grupos. Use o smoke A2A por e-mail se a geração estiver indisponível. Para anunciar também a rodada Gemini, confirme a passagem completa com o 3.8 Flash. A plateia pode acompanhar pelo link público do painel.
+O ensaio individual já passou com a conta do apresentador. A primeira dupla pronta na sala fará o controle com outra identidade real. A repetição específica com o endereço institucional ficou dispensada. O painel público permite que a turma acompanhe a demonstração enquanto o acesso dos grupos é validado.
 
 ## Roteiro de 50 minutos
 
 | Minuto | Ação | Resultado visível |
 |---|---|---|
-| 00–04 | Explique o cenário de suporte, mostre onde abrir os arquivos e faça duplas. Uma pessoa opera e a outra prevê a decisão. | A dupla identifica quem pede, qual recurso e quem recebe. |
+| 00–04 | Explique o cenário de suporte, mostre onde abrir os arquivos e faça duplas. Abra o recebimento privado de e-mails para o A2A. Uma pessoa opera e a outra prevê a decisão. | A dupla identifica quem pede, qual recurso e quem recebe. |
 | 04–10 | Importe a cópia limpa no Colab e rode com Gemini desligado. Se o setup travar até o minuto 10, mantenha a dupla no kit offline ou na projeção guiada. | Código aberto sem acesso ao repositório e sem chave de API. |
 | 10–20 | Peça que encontrem o ID do FAQ, completem a proposta e rodem a primeira consulta. | A dupla vê `allowed` e o prazo de troca. |
 | 20–29 | Mostre o incidente ilustrado. O cliente perguntou sobre trocas e uma nota externa levou o agente a propor outra leitura. Peça que localizem o ponto em que a ferramenta deveria consultar a política. | A turma distingue proposta, privilégio do serviço e autorização do cliente. |
-| 29–41 | Troque os papéis da dupla. Rode a solicitação restrita fixa, confira o FAQ depois e interprete um caso de destino que não tem permissão. | `allowed → denied → allowed`, sem entrega no caso restrito. A dupla mostra os resultados junto da flag pública. |
+| 29–41 | Troque os papéis da dupla. Rode a solicitação restrita fixa, confira o FAQ depois e interprete um caso de destino que não tem permissão. No fim deste bloco, confirme a lista e avise a primeira dupla quando puder pedir o PIN. | `allowed → denied → allowed`, sem entrega no caso restrito. A dupla mostra os resultados junto da flag pública. |
 | 41–47 | Comece com uma dupla que já preparou o Colab. Se a geração estiver disponível, mostre o Gemini 3.8 Flash propondo os IDs e o agente do Mac decidindo via A2A. Use o smoke no Colab com login individual se o Gemini estiver indisponível. Abra o painel para a turma acompanhar as decisões. Se a rota remota falhar, faça o smoke em loopback. | Agent Card, três respostas em streaming e decisões agregadas no painel. |
 | 47–50 | Cada dupla propõe uma regra com identidade, operação, recurso e destino. | A regra preserva o FAQ e protege o relatório fictício. |
 
@@ -49,7 +56,7 @@ A flag funciona como comprovante didático acompanhado das três saídas. O inci
 ## Encerramento
 
 1. Confirme as três decisões da oficina e peça uma regra que ligue identidade, ação, recurso e destino. Oriente as duplas a limpar os outputs antes de compartilhar a cópia do notebook.
-2. Revogue ou desative os pares temporários após o teste e ao fechar a oficina. Com o conector ativo, confirme `403` para o par de ensaio desativado antes de parar a origem e o conector. Confira o encerramento da porta local.
+2. Retire a regra temporária por e-mail da aplicação e revogue as sessões dessa janela. Se usou Service Tokens de ensaio, desative os pares temporários também. Confira o bloqueio na borda antes de parar a origem e o conector. Verifique que as portas locais fecharam.
 3. Guarde o hash do material e um registro breve com duração, caso sintético, decisão, status, contagens e falhas observadas. Inclua a rede e os equipamentos efetivamente usados. Restrinja o registro a evidências agregadas e resultados sintéticos.
 
 ## Ensaio e evidência
@@ -148,13 +155,13 @@ python3 -m venv .venv
 
 No Windows, os executáveis do venv ficam em `.venv\Scripts\`. No Debian/Ubuntu, se faltar `ensurepip`, instale o pacote `venv` correspondente à versão do Python. Em modo sem internet, instale as dependências do smoke antes do evento ou use a execução offline do exercício principal.
 
-Antes do evento, repita estes controles com o cliente real do participante e duas credenciais distintas:
+No ensaio e na primeira rodada da turma, use os controles abaixo com o cliente do participante.
 
 - Descoberta do Agent Card, negociação de versão e uma mensagem de ida e volta. Use HTTPS com validação de certificado e o binding anunciado.
 - Identidade derivada da credencial no servidor. Credencial ausente, inválida, expirada ou emitida para outra audiência encerra a requisição antes do executor. Autorize a operação, recurso e destino usando a identidade verificada.
 - Respostas completas nos dois controles de FAQ e negação restrita sem texto do documento. Confirme a ausência de leitura pelo agente no teste negativo e a separação das sessões entre equipes.
 - Serviço do Mac restrito aos recursos sintéticos, com teste de bloqueio ao home e limite de duração. Registre o marcador da sessão e os estados. Verifique a capacidade na rede da sala com o número previsto de duplas.
-- Se a rota ou a validação com as duplas falharem no ensaio de 29/11, use o smoke no palco e o kit local com a turma. Alinhe com a organização a mudança na conexão interativa. [A2A Protocol](https://a2a-protocol.org/latest/specification/)
+- Se a primeira dupla não conseguir autenticar, mostre o smoke com a conta do apresentador e deixe a turma concluir o exercício local. Se a rota falhar, use o smoke em loopback. [A2A Protocol](https://a2a-protocol.org/latest/specification/)
 
 ## Confirmação com a organização
 
