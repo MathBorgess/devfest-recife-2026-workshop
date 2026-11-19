@@ -4,9 +4,9 @@ O workshop dura 50 minutos. Em dupla, vocês vão rodar um agente de suporte fic
 
 ## Mensagem para enviar antes
 
-Substitua os campos entre colchetes pelos dados confirmados. Anexe os arquivos ou use links testados com uma conta externa ao repositório. Encaminhe a mensagem à organização até 28/11 para envio aos inscritos.
+Preencha data, horário e sala com os dados confirmados. Anexe `DevFest_Gemini_Autoridade_MVP.ipynb` e `devfest-recife-2026-kit-offline.zip`, ou vincule esses dois arquivos por links testados com uma conta externa ao repositório. Encaminhe a mensagem à organização até 28/11 para envio aos inscritos.
 
-> No workshop **Segurança de agentes**, vamos montar um agente de suporte em dupla e testar a política que decide o que ele pode consultar. Nos encontramos em **[data, horário e sala confirmados]**. Traga seu notebook com navegador atualizado. Baixe e deixe acessíveis este [notebook da oficina] e o [kit offline]. Com uma conta Google, você pode abrir o notebook no Colab. Para usar o kit sem internet, confira antes se você já tem Python 3. O ZIP também inclui o notebook para quem já usa Jupyter.
+> No workshop **Segurança de agentes**, vamos montar um agente de suporte em dupla e testar a política que decide o que ele pode consultar. Nos encontramos em **[data, horário e sala confirmados]**. Traga seu notebook com navegador atualizado. Baixe os dois arquivos da oficina e deixe-os acessíveis. Com uma conta Google, você pode abrir o arquivo `.ipynb` no Colab. Para usar o ZIP sem internet, confira antes se você já tem Python 3. O ZIP também inclui o notebook para quem já usa Jupyter.
 >
 > A primeira rodada roda sem chave de API. Se quiser participar do A2A ao vivo, instale o `cloudflared` no seu notebook e confira com `cloudflared --version` no terminal. No dia, você entra com o e-mail autorizado pela organização. A etapa com Gemini usa uma chave própria do Google AI Studio. Na oficina, use só os exemplos fictícios dos materiais. [Instalação por sistema](https://developers.cloudflare.com/tunnel/downloads/)
 

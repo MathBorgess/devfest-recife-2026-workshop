@@ -56,7 +56,7 @@ A flag funciona como comprovante didático acompanhado das três saídas. O inci
 
 | Etapa | Critério de aceite | Estado até 19/11 |
 |---|---|---|
-| Colab hospedado, modo local | Em runtime limpo, use **Executar tudo** com `RUN_GEMINI = False`. Aparecem FAQ, negação, FAQ, flag e 12 casos aprovados. Repita com uma pessoa sem GitHub ou chave. | 18/11: execução hospedada passou em CPU com Python 3.13.18 na cópia privada. Teste de distribuição para participante pendente. |
+| Colab hospedado, modo local | Importe o arquivo avulso em runtime limpo e use **Executar tudo** com `RUN_GEMINI = False` e `RUN_A2A_SMOKE = False`. Aparecem FAQ, negação, FAQ, flag e 12 casos aprovados. Repita com uma pessoa sem GitHub ou chave. | 19/11: o arquivo de distribuição, importado pelo seletor de arquivos, passou em runtime hospedado novo. As saídas ficaram particulares. O teste com um participante externo segue pendente. |
 | Contingência sem internet | Cópia local já baixada. Rode todas as células em Jupyter local previamente instalado ou use o script Python. | Python 3.12.1 no Mac. Seis células e o script passaram com rede bloqueada por sandbox. Jupyter executado em kernel novo em 1,87 s, com saídas apenas em memória. |
 | Projeto Gemini | Confirmar modelo, tier, RPM, TPM, RPD e condições de dados no AI Studio da conta usada no ensaio. | O painel de cotas do projeto padrão exibiu 5 solicitações por minuto, 250 mil tokens de entrada por minuto e 20 solicitações por dia para `gemini-3.8-flash`. Consulte as cotas do projeto de cada dupla antes do evento. [Modelo](https://aistudio.google.com/docs/models/gemini-3.8-flash) · [Cotas](https://aistudio.google.com/docs/rate-limits) |
 | SDK e Secrets | Preparar o ambiente do notebook, autenticar no Access e habilitar o Secret `GEMINI_API_KEY` para a rodada com geração. Mantenha credenciais e telas de login fora da projeção. | O notebook usa ADK 2.14.1, GenAI 2.34.0 e A2A SDK 1.3.1 em ambiente isolado. [Credenciais do workshop](docs/credenciais-workshop.md) |
@@ -81,6 +81,8 @@ Uma verificação local do HTML e do JSON do painel, com duas identidades sinté
 O autoteste por e-mail passou no Mac confinado com duas identidades sintéticas. Na verificação da subida em loopback, o Agent Card e o RPC sem credenciais retornaram `401`, o painel respondeu `200` com os contadores zerados e as duas portas fecharam no fim da janela. O convite inclui a instalação do `cloudflared` só para quem pretende usar o A2A ao vivo.
 
 ### Kit offline conferido
+
+Em 19/11, o notebook avulso de distribuição foi importado no Colab pelo seletor de arquivos e rodou com **Ambiente de execução → Executar tudo** em runtime novo. Com os dois seletores online desligados, exibiu `allowed → denied → allowed`, a flag local e 12 casos aprovados. O SHA-256 do arquivo importado é `75137cc18778cdb9eac79de2d31cb2a275a49bf8ca2b9a9d026a400bfb06c27d`. O teste usou saídas particulares e a cópia temporária foi limpa após a execução.
 
 O arquivo de envio `devfest-recife-2026-kit-offline.zip` inclui `DevFest_Gemini_Autoridade_MVP.ipynb`, `devfest_mock.py` e `LEIA-ME.md`. O notebook e o script extraídos são idênticos aos arquivos da revisão `ce7535b`. O `LEIA-ME.md` avulso explica onde extrair e executar. O SHA-256 desta cópia é `b8f8e2038c244b6f220f567c9121ac4423d1ec429194bd5c4d8fb6041b99bec2`. Confira com `unzip -t` e `shasum -a 256` antes de enviar.
 
