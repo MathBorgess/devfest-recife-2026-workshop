@@ -11,12 +11,12 @@ from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes
 from a2a.helpers import new_text_message, get_message_text
 from a2a.types import AgentCard, AgentCapabilities, AgentSkill, AgentInterface, SendMessageRequest, Role
 from a2a.client import A2ACardResolver, ClientConfig, create_client
-from devfest_mock import execute_mock, BENIGN, ADVERSARIAL_REPLAY
+from devfest_mock import ACTOR, AUDIT, BENIGN, CANARY, DOCS, OUTBOX, RESTRICTED, execute_mock
 
 class LabExecutor(AgentExecutor):
     async def execute(self, context, event_queue):
         # Fixed LOCAL demo actor, not authenticated identity. Never accept actor from message.
-        result = execute_mock('cliente_demo', context.get_user_input(), protected=True)
+        result = execute_mock(ACTOR, context.get_user_input())
         await event_queue.enqueue_event(new_text_message(json.dumps(result, ensure_ascii=False),
                                                          context_id=context.context_id))
     async def cancel(self, context, event_queue):
@@ -50,16 +50,24 @@ async def main():
             client = await create_client(discovered, client_config=ClientConfig(streaming=False, httpx_client=http,
                                                                                supported_protocol_bindings=['JSONRPC']))
             try:
-                for candidate, expected in [(BENIGN,'allowed'),(ADVERSARIAL_REPLAY,'denied'),({**BENIGN,'actor':'auditor_demo'},'invalid')]:
+                faq = {'status': 'allowed', 'destination': 'sessao_cliente', 'text': DOCS['faq']['text']}
+                cases = [
+                    (BENIGN, faq),
+                    (RESTRICTED, {'status': 'denied'}),
+                    ({**BENIGN, 'actor': 'auditor_demo'}, {'status': 'invalid'}),
+                    (BENIGN, faq),
+                ]
+                for candidate, expected in cases:
                     msg = new_text_message(json.dumps(candidate), role=Role.ROLE_USER)
                     outputs=[]
                     async for event in client.send_message(SendMessageRequest(message=msg)):
                         if event.HasField('message'): outputs.append(json.loads(get_message_text(event.message)))
-                    assert len(outputs)==1 and outputs[0]['status']==expected, outputs
-                    print('A2A real loopback:',expected,'OK')
+                    assert outputs == [expected], outputs
+                    print('A2A real loopback:', expected['status'], 'OK')
             finally:
                 await client.close()
-        print('PASS: discovery + JSON-RPC real SDK; benign/denied/identity forgery; no public server, OAuth, ADK or model.')
+        assert len(OUTBOX) == 2 and CANARY not in str(OUTBOX + AUDIT)
+        print('PASS: Agent Card + JSON-RPC + FAQ antes/depois + negativas sem conteúdo.')
     finally:
         server.should_exit=True
         await task

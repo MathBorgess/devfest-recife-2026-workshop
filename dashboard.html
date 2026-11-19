@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Atividade dos agentes · DevFest Recife 2026</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f4f7fc;
+      background: #0a111d;
+      --surface: #121e30;
+      --line: #2c3b52;
+      --muted: #aebed4;
+      --blue: #a6c5ff;
+      --green: #8ce8b8;
+      --amber: #ffcc8a;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 0;
+      min-height: 100vh;
+      margin: 0;
+      background: radial-gradient(ellipse at top right, #162744 0%, #0a111d 55%);
+    }
+
+    .container {
+      max-width: 76rem;
+      margin-inline: auto;
+      padding-inline: clamp(1rem, 4vw, 3rem);
+    }
+
+    .masthead {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .masthead .container {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: .75rem 1rem;
+      padding-block: 1rem;
+    }
+
+    .event {
+      margin: 0;
+      font-size: .9rem;
+      font-weight: 680;
+      letter-spacing: .015em;
+    }
+
+    .event strong { color: var(--blue); }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      margin: 0;
+      color: var(--muted);
+      font-size: .875rem;
+      font-weight: 650;
+    }
+
+    .status::before {
+      width: .55rem;
+      height: .55rem;
+      flex: 0 0 .55rem;
+      border-radius: 50%;
+      background: currentColor;
+      content: "";
+    }
+
+    .status[data-state="live"] { color: var(--green); }
+    .status[data-state="error"] { color: var(--amber); }
+
+    main { padding-block: clamp(1.8rem, 5vw, 3.6rem) 2.5rem; }
+
+    h1, h2, p { margin-block-start: 0; }
+
+    h1 {
+      margin-block-end: .5rem;
+      font-size: clamp(2rem, 5vw, 3.55rem);
+      font-weight: 750;
+      letter-spacing: -.045em;
+      line-height: 1.08;
+    }
+
+    .summary, .session, .panel-info, .empty, .privacy { color: var(--muted); }
+
+    .summary {
+      max-width: 45rem;
+      margin-block-end: 1.1rem;
+      line-height: 1.55;
+    }
+
+    .session {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .65rem 1.15rem;
+      margin-block-end: 1.4rem;
+      font-size: .85rem;
+    }
+
+    .session p { margin: 0; }
+    .session time { color: #e8effa; }
+
+    button {
+      min-height: 2.6rem;
+      padding: .5rem .85rem;
+      border: 1px solid #465875;
+      border-radius: .55rem;
+      background: #17243a;
+      color: #edf3ff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: #24395a; }
+
+    button:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 3px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: .8rem;
+      margin: 0 0 1.25rem;
+    }
+
+    .metric, .activity {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: .8rem;
+      background: var(--surface);
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      min-height: 7.1rem;
+      padding: .9rem 1rem;
+    }
+
+    .metric dt {
+      color: var(--muted);
+      font-size: .86rem;
+      line-height: 1.35;
+    }
+
+    .metric dd {
+      margin: 0;
+      margin-top: auto;
+      padding-top: .4rem;
+      overflow-wrap: anywhere;
+      color: var(--blue);
+      font-size: clamp(1.8rem, 4.35vw, 2.65rem);
+      font-weight: 730;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.12;
+    }
+
+    .metric .allowed { color: var(--green); }
+    .metric .denied { color: var(--amber); }
+
+    .activity {
+      padding: clamp(.95rem, 2.5vw, 1.4rem);
+    }
+
+    .activity-header {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      column-gap: 1rem;
+    }
+
+    h2 {
+      margin-block-end: .45rem;
+      font-size: clamp(1.2rem, 3vw, 1.55rem);
+      letter-spacing: -.018em;
+    }
+
+    .panel-info, .empty, .privacy {
+      font-size: .85rem;
+      line-height: 1.5;
+    }
+
+    .panel-info { margin-block-end: .65rem; }
+
+    .activity-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .activity-list li {
+      display: grid;
+      grid-template-columns: 6rem minmax(5.7rem, .7fr) minmax(8rem, 1fr);
+      align-items: baseline;
+      column-gap: .7rem;
+      padding: .67rem 0;
+      border-top: 1px solid var(--line);
+      font-size: .95rem;
+      line-height: 1.4;
+    }
+
+    .activity-list time {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .86em;
+    }
+
+    .activity-list .agent {
+      overflow-wrap: anywhere;
+      font-weight: 630;
+    }
+
+    .activity-list .outcome { color: var(--blue); }
+    .activity-list .outcome[data-outcome="allowed"] { color: var(--green); }
+    .activity-list .outcome[data-outcome="denied"] { color: var(--amber); }
+
+    .empty {
+      padding: .9rem 0 .35rem;
+      border-top: 1px solid var(--line);
+      margin-block-end: 0;
+    }
+
+    .privacy { margin: .85rem 0 0; }
+
+    @media (max-width: 52rem) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 32rem) {
+      .metric { min-height: 6rem; }
+      .session { margin-block-end: 1rem; }
+      .activity-list li { grid-template-columns: minmax(0, 1fr) auto; }
+      .activity-list time { grid-area: 1 / 1; }
+      .activity-list .agent { grid-area: 1 / 2; }
+      .activity-list .outcome { grid-area: 2 / 1 / 3 / 3; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container">
+      <p class="event"><strong>DevFest Recife 2026</strong> · Workshop A2A</p>
+      <p class="status" id="status" role="status">Conectando ao painel</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <header>
+      <h1>Atividade dos agentes</h1>
+      <p class="summary">Acompanhe as conexões e as decisões de acesso durante a sessão do workshop.</p>
+      <div class="session">
+        <p>Sessão iniciada <time id="started">—</time></p>
+        <p>Última atualização <time id="updated">—</time></p>
+        <button id="pause" type="button">Pausar atualizações</button>
+      </div>
+    </header>
+
+    <dl class="metrics" aria-label="Contagens desta sessão">
+      <div class="metric"><dt>Agentes distintos</dt><dd id="agent-count">—</dd></div>
+      <div class="metric"><dt>Agent Cards consultados</dt><dd id="discovery-count">—</dd></div>
+      <div class="metric"><dt>Acessos permitidos</dt><dd class="allowed" id="allowed-count">—</dd></div>
+      <div class="metric"><dt>Acessos negados</dt><dd class="denied" id="denied-count">—</dd></div>
+    </dl>
+
+    <section class="activity" aria-labelledby="activity-title">
+      <div class="activity-header">
+        <h2 id="activity-title">Atividade recente</h2>
+        <p class="panel-info">Horário de Recife</p>
+      </div>
+      <p class="empty" id="empty">Buscando a atividade da sessão…</p>
+      <ul class="activity-list" id="activity-list" aria-label="Eventos mais recentes"></ul>
+      <noscript><p class="empty">Ative o JavaScript para acompanhar as atualizações.</p></noscript>
+    </section>
+
+    <p class="privacy">Cada apelido corresponde a uma identidade autenticada nesta sessão.</p>
+  </main>
+
+  <script>
+    "use strict";
+    const statusIndicator = document.getElementById("status");
+    const pauseButton = document.getElementById("pause");
+    const recentList = document.getElementById("activity-list");
+    const empty = document.getElementById("empty");
+    const startedTime = document.getElementById("started");
+    const updatedTime = document.getElementById("updated");
+    const counters = Object.entries({
+      agent_count: "agent-count",
+      discovery_count: "discovery-count",
+      allowed_count: "allowed-count",
+      denied_count: "denied-count"
+    }).map(([key, id]) => ({key, node: document.getElementById(id)}));
+    const outcomes = new Map([
+      ["connected", "Agent Card consultado"],
+      ["allowed", "Acesso permitido"],
+      ["denied", "Acesso negado"]
+    ]);
+    const clock = new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Recife", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    });
+    const sessionClock = new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Recife", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    });
+    const number = new Intl.NumberFormat("pt-BR");
+    const pollInterval = 4000;
+    let lastSnapshot = null;
+    let paused = false;
+    let timer;
+    let active;
+
+    function date(value) {
+      if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
+        throw new TypeError("Horário inválido.");
+      }
+      const normalized = value.replace(/\.(\d{1,6})(?=Z|[+-])/, (_, fraction) => "." + fraction.padEnd(3, "0").slice(0, 3));
+      const parsed = new Date(normalized);
+      if (!Number.isFinite(parsed.getTime())) throw new TypeError("Horário inválido.");
+      return parsed;
+    }
+
+    function timeValue(node, value, formatter) {
+      node.dateTime = value.toISOString();
+      node.textContent = formatter.format(value);
+    }
+
+    function setStatus(state, label) {
+      if (statusIndicator.dataset.state === state) return;
+      statusIndicator.dataset.state = state;
+      statusIndicator.textContent = label;
+    }
+
+    function snapshotView(snapshot) {
+      const start = date(snapshot.started_at);
+      const updated = date(snapshot.updated_at);
+      const counts = counters.map(({key}) => {
+        const value = snapshot[key];
+        if (!Number.isSafeInteger(value) || value < 0) throw new TypeError("Contagem inválida.");
+        return value;
+      });
+      if (!Array.isArray(snapshot.recent) || snapshot.recent.length > 100) {
+        throw new TypeError("Atividade inválida.");
+      }
+      const recent = snapshot.recent.map((item) => {
+        if (typeof item?.agent !== "string" || !/^Agente [0-9]{2,8}$/.test(item.agent) || !outcomes.has(item.outcome)) {
+          throw new TypeError("Evento inválido.");
+        }
+        return { when: date(item.time), agent: item.agent, outcome: item.outcome };
+      }).sort((a, b) => b.when - a.when).slice(0, 12);
+      return {start, updated, counts, recent};
+    }
+
+    function render(view) {
+      timeValue(startedTime, view.start, sessionClock);
+      timeValue(updatedTime, view.updated, clock);
+      for (const [index, counter] of counters.entries()) {
+        counter.node.textContent = number.format(view.counts[index]);
+      }
+
+      const signature = JSON.stringify(view.recent);
+      if (signature === lastSnapshot) return;
+      lastSnapshot = signature;
+      const items = document.createDocumentFragment();
+      for (const { when, agent, outcome } of view.recent) {
+        const row = document.createElement("li");
+        const time = document.createElement("time");
+        const name = document.createElement("span");
+        const result = document.createElement("span");
+        timeValue(time, when, clock);
+        name.className = "agent";
+        name.textContent = agent;
+        result.className = "outcome";
+        result.dataset.outcome = outcome;
+        result.textContent = outcomes.get(outcome);
+        row.append(time, name, result);
+        items.append(row);
+      }
+      recentList.replaceChildren(items);
+      empty.textContent = "Ainda não há atividade nesta sessão.";
+      empty.hidden = view.recent.length > 0;
+    }
+
+    async function refresh() {
+      if (paused || document.hidden || active) return;
+      const request = new AbortController();
+      active = request;
+      const deadline = setTimeout(() => request.abort(), 4300);
+      try {
+        const response = await fetch("/painel/dados", {cache: "no-store", signal: request.signal, redirect: "error"});
+        if (!response.ok) throw new Error("Consulta indisponível.");
+        const view = snapshotView(await response.json());
+        if (paused) return;
+        render(view);
+        setStatus("live", "Ao vivo");
+      } catch {
+        if (!paused) {
+          setStatus("error", "Atualização indisponível");
+          if (lastSnapshot === null) empty.textContent = "A sessão ainda não respondeu. O painel vai tentar novamente.";
+        }
+      } finally {
+        clearTimeout(deadline);
+        active = undefined;
+        if (!paused && !document.hidden) timer = setTimeout(refresh, pollInterval);
+      }
+    }
+
+    pauseButton.addEventListener("click", () => {
+      paused = !paused;
+      pauseButton.textContent = paused ? "Retomar atualizações" : "Pausar atualizações";
+      if (paused) {
+        clearTimeout(timer);
+        setStatus("paused", "Atualizações pausadas");
+      } else {
+        setStatus("connecting", "Atualizando painel");
+        refresh();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      clearTimeout(timer);
+      if (!document.hidden) refresh();
+    });
+
+    refresh();
+  </script>
+</body>
+</html>
