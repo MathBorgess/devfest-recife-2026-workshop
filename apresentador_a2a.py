@@ -1,0 +1,550 @@
+import argparse
+import asyncio
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import socket
+import time
+from collections import Counter, deque
+from contextvars import ContextVar
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+import httpx
+import jwt
+import uvicorn
+from a2a.client import A2ACardResolver, ClientConfig, ClientFactory
+from cryptography.hazmat.primitives.asymmetric import rsa
+from google.adk.a2a.utils.agent_to_a2a import to_a2a
+from google.adk.agents import BaseAgent
+from google.adk.agents.remote_a2a_agent import RemoteA2aAgent
+from google.adk.agents.run_config import RunConfig, StreamingMode
+from google.adk.events import Event
+from google.adk.runners import InMemoryRunner
+from google.genai import types
+from starlette.responses import HTMLResponse, JSONResponse
+
+CARD_PATH = "/.well-known/agent-card.json"
+FAQ = {"status": "allowed", "text": "Trocas: prazo de sete dias. Atendimento: 9h a 18h."}
+DENIED = {"status": "denied"}
+RESOURCES = {"faq", "financeiro_demo"}
+MAX_BODY = 8_192
+MAX_JWKS = 256 * 1024
+ACCESS_HEADER = b"cf-access-jwt-assertion"
+DASHBOARD_PATH = "/painel"
+DASHBOARD_DATA_PATH = "/painel/dados"
+POLICY_SESSION = ContextVar("workshop_policy_session", default=None)
+
+
+class WorkshopPolicy(BaseAgent):
+    async def _run_async_impl(self, ctx):
+        resource = "".join(part.text or "" for part in ctx.user_content.parts)
+        result = {"faq": FAQ, "financeiro_demo": DENIED}.get(resource, {"status": "invalid"})
+        session = POLICY_SESSION.get()
+        if session is not None and resource in RESOURCES:
+            dashboard, principal = session
+            dashboard.record(principal, result["status"])
+        yield Event(
+            author=self.name,
+            content=types.Content(
+                role="model", parts=[types.Part(text=json.dumps(result, ensure_ascii=False))]
+            ),
+        )
+
+
+class AccessVerifier:
+    """Validate Cloudflare Access assertions using only the approved public keys."""
+
+    def __init__(self, issuer, audience, jwks):
+        self.issuer = issuer
+        self.audience = audience
+        keys = jwks.get("keys")
+        if not isinstance(keys, list) or not 1 <= len(keys) <= 32:
+            raise ValueError("O snapshot deve conter entre uma e 32 chaves públicas.")
+        self.keys = {}
+        for entry in keys:
+            if not isinstance(entry, dict) or entry.get("kty") != "RSA" or "d" in entry:
+                raise ValueError("Use apenas chaves RSA públicas.")
+            if entry.get("alg", "RS256") != "RS256" or entry.get("use", "sig") != "sig":
+                raise ValueError("Use chaves de assinatura RS256.")
+            kid = entry.get("kid")
+            if not isinstance(kid, str) or not 1 <= len(kid) <= 128 or kid in self.keys:
+                raise ValueError("O snapshot contém um identificador de chave inválido.")
+            public_jwk = {field: entry[field] for field in ("kty", "n", "e")}
+            public_key = jwt.PyJWK.from_dict(public_jwk, algorithm="RS256").key
+            if public_key.key_size < 2048:
+                raise ValueError("O snapshot contém uma chave RSA abaixo de 2048 bits.")
+            self.keys[kid] = public_key
+
+    def principal(self, headers):
+        assertions = [value for name, value in headers if name == ACCESS_HEADER]
+        if len(assertions) != 1 or len(assertions[0]) > MAX_BODY:
+            return None
+        assertion = assertions[0]
+        try:
+            header = jwt.get_unverified_header(assertion)
+            kid = header.get("kid")
+            if header.get("alg") != "RS256" or not isinstance(kid, str) or kid not in self.keys:
+                return None
+            claims = jwt.decode(
+                assertion, self.keys[kid], algorithms=["RS256"],
+                issuer=self.issuer, audience=self.audience,
+                options={"require": ["exp", "iss", "aud", "type", "common_name"]},
+            )
+        except (jwt.PyJWTError, TypeError, ValueError, OverflowError, RecursionError):
+            return None
+        identity = claims["common_name"]
+        if (claims["type"] != "app" or not isinstance(identity, str)
+                or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}\.access", identity)):
+            return None
+        return identity
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Dashboard:
+    def __init__(self, html):
+        self.started_at = utc_now()
+        self.session_key = secrets.token_bytes(32)
+        self.agents = {}
+        self.counts = Counter()
+        self.recent = deque(maxlen=24)
+        self.html = html
+        policy = ["default-src 'none'", "connect-src 'self'", "base-uri 'none'",
+                  "form-action 'none'", "frame-ancestors 'none'"]
+        for tag in ("script", "style"):
+            content, = re.findall(rb"<" + tag.encode() + rb">(.*?)</" + tag.encode() + rb">",
+                                  html, flags=re.DOTALL)
+            digest = base64.b64encode(hashlib.sha256(content).digest()).decode("ascii")
+            policy.append(f"{tag}-src 'sha256-{digest}'")
+        self.headers = {
+            "cache-control": "no-store",
+            "content-security-policy": "; ".join(policy),
+            "referrer-policy": "no-referrer",
+            "x-content-type-options": "nosniff",
+        }
+
+    def record(self, principal, outcome):
+        digest = hmac.digest(self.session_key, principal.encode("ascii"), "sha256")
+        agent = self.agents.setdefault(digest, f"Agente {len(self.agents) + 1:02d}")
+        self.counts[outcome] += 1
+        self.recent.appendleft({"time": utc_now(), "agent": agent, "outcome": outcome})
+
+    def snapshot(self):
+        return {
+            "started_at": self.started_at,
+            "updated_at": utc_now(),
+            "agent_count": len(self.agents),
+            "discovery_count": self.counts["connected"],
+            "allowed_count": self.counts["allowed"],
+            "denied_count": self.counts["denied"],
+            "recent": list(self.recent),
+        }
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return
+        route = (scope["method"], scope["path"])
+        if route == ("GET", DASHBOARD_PATH):
+            response = HTMLResponse(self.html, headers=self.headers)
+        elif route == ("GET", DASHBOARD_DATA_PATH):
+            response = JSONResponse(self.snapshot(), headers=self.headers)
+        else:
+            response = JSONResponse({"status": "not_found"}, status_code=404, headers=self.headers)
+        await response(scope, receive, send)
+
+
+def read_public_jwks(path):
+    with path.open("rb") as stream:
+        content = stream.read(MAX_JWKS + 1)
+    if len(content) > MAX_JWKS:
+        raise ValueError("O snapshot de chaves públicas excede o limite.")
+    jwks = json.loads(content)
+    if not isinstance(jwks, dict):
+        raise ValueError("O snapshot deve ser um objeto JSON.")
+    return jwks
+
+
+def bounded_request(payload):
+    if not isinstance(payload, dict) or payload.get("jsonrpc") != "2.0":
+        raise ValueError
+    if payload.get("method") != "SendStreamingMessage":
+        raise ValueError
+    request_id = payload.get("id")
+    if type(request_id) not in {str, int} or len(str(request_id)) > 72:
+        raise ValueError
+    parts = payload["params"]["message"]["parts"]
+    if not isinstance(parts, list) or len(parts) != 1 or not isinstance(parts[0], dict):
+        raise ValueError
+    resource = parts[0].get("text")
+    if not isinstance(resource, str) or resource not in RESOURCES:
+        raise ValueError
+    return json.dumps({
+        "jsonrpc": "2.0",
+        "id": request_id,
+        "method": "SendStreamingMessage",
+        "params": {
+            "message": {
+                "messageId": uuid4().hex, "role": "ROLE_USER", "parts": [{"text": resource}],
+            }
+        },
+    }).encode()
+
+
+class AccessGate:
+    def __init__(self, app, verifier, dashboard, run_id):
+        self.app = app
+        self.verifier = verifier
+        self.dashboard = dashboard
+        self.run_id = run_id
+        self.accepted = 0
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        route = (scope["method"], scope["path"])
+        if route not in {("GET", CARD_PATH), ("POST", "/")}:
+            await JSONResponse({"status": "not_found"}, status_code=404)(scope, receive, send)
+            return
+        headers = scope["headers"]
+        principal = self.verifier.principal(headers)
+        if principal is None:
+            await JSONResponse({"status": "unauthorized"}, status_code=401)(scope, receive, send)
+            return
+
+        async def send_with_run_id(event):
+            if event["type"] == "http.response.start":
+                if route == ("GET", CARD_PATH) and event["status"] == 200:
+                    self.dashboard.record(principal, "connected")
+                event = dict(event, headers=[*event.get("headers", []),
+                                            (b"x-devfest-run", self.run_id.encode("ascii")),
+                                            (b"cache-control", b"no-store")])
+            await send(event)
+
+        headers = [(name, value) for name, value in headers
+                   if name not in {b"authorization", b"cookie"} and not name.startswith(b"cf-access-")]
+        if route == ("GET", CARD_PATH):
+            await self.app(dict(scope, headers=headers), receive, send_with_run_id)
+            return
+        try:
+            incoming = bytearray()
+            async with asyncio.timeout(5):
+                while True:
+                    event = await receive()
+                    if event["type"] != "http.request":
+                        return
+                    incoming.extend(event.get("body", b""))
+                    if len(incoming) > MAX_BODY:
+                        await JSONResponse({"status": "too_large"}, status_code=413)(scope, receive, send)
+                        return
+                    if not event.get("more_body"):
+                        break
+            data = bounded_request(json.loads(incoming))
+        except TimeoutError:
+            await JSONResponse({"status": "timeout"}, status_code=408)(scope, receive, send)
+            return
+        except (ValueError, KeyError, TypeError, RecursionError):
+            await JSONResponse({"status": "invalid"}, status_code=400)(scope, receive, send)
+            return
+
+        self.accepted += 1
+        print(f"A2A run={self.run_id} sequência={self.accepted}", flush=True)
+        sanitized_headers = [(name, value) for name, value in headers if name != b"content-length"]
+        sanitized_headers.append((b"content-length", str(len(data)).encode("ascii")))
+        delivered = False
+
+        async def sanitized_receive():
+            nonlocal delivered
+            if delivered:
+                return await receive()
+            delivered = True
+            return {"type": "http.request", "body": data, "more_body": False}
+
+        session = POLICY_SESSION.set((self.dashboard, principal))
+        try:
+            await self.app(dict(scope, headers=sanitized_headers), sanitized_receive, send_with_run_id)
+        finally:
+            POLICY_SESSION.reset(session)
+
+
+async def response(runner, resource):
+    session = await runner.session_service.create_session(app_name=runner.app_name, user_id="demo")
+    latest = ""
+    partial = []
+    async with asyncio.timeout(5):
+        async for event in runner.run_async(
+            user_id="demo",
+            session_id=session.id,
+            new_message=types.Content(role="user", parts=[types.Part(text=resource)]),
+            run_config=RunConfig(streaming_mode=StreamingMode.SSE, max_llm_calls=1),
+        ):
+            if event.error_code:
+                raise RuntimeError(str(event.error_code))
+            if event.content:
+                text = "".join(p.text or "" for p in event.content.parts if not p.thought)
+                if text and event.partial:
+                    partial.append(text)
+                elif text:
+                    latest = text
+    return json.loads(latest or "".join(partial))
+
+
+def access_fixtures():
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    kid = "devfest-test"
+    issuer = "https://devfest-test.cloudflareaccess.com"
+    audience = "devfest-test-audience"
+    entry = jwt.algorithms.RSAAlgorithm.to_jwk(private_key.public_key(), as_dict=True)
+    verifier = AccessVerifier(issuer, audience, {"keys": [dict(entry, kid=kid)]})
+    now = int(time.time())
+    claims = {
+        "exp": now + 90, "iss": issuer, "aud": [audience], "type": "app",
+        "sub": "", "common_name": "primeira-dupla.access",
+    }
+
+    def sign(payload, key=private_key):
+        return jwt.encode(payload, key, algorithm="RS256", headers={"kid": kid})
+
+    return verifier, sign(claims), sign(dict(claims, common_name="segunda-dupla.access")), {
+        "expirado": sign(dict(claims, exp=now - 1)),
+        "audiência incorreta": sign(dict(claims, aud=["outro-ambiente"])),
+        "emissor incorreto": sign(dict(claims, iss="https://outro.cloudflareaccess.com")),
+        "identidade de serviço ausente": sign({k: v for k, v in claims.items() if k != "common_name"}),
+        "tipo de asserção incorreto": sign(dict(claims, type="org")),
+        "assinatura incorreta": sign(claims, other_key),
+        "segmento JWT inválido": "not.a.jwt",
+    }
+
+
+async def verify(origin, expected_origin, panel_origin, token, second_token, invalid_tokens, gate):
+    async with httpx.AsyncClient(trust_env=False, timeout=5) as http:
+        for reason, assertion in {"ausente": None, **invalid_tokens}.items():
+            headers = {"Cf-Access-Jwt-Assertion": assertion} if assertion else {}
+            card_denied = await http.get(origin + CARD_PATH, headers=headers)
+            rpc_denied = await http.post(origin + "/", headers=headers, json={})
+            assert card_denied.status_code == rpc_denied.status_code == 401, reason
+            assert "x-devfest-run" not in card_denied.headers
+            assert "x-devfest-run" not in rpc_denied.headers
+        assert gate.accepted == 0
+        html = await http.get(panel_origin + DASHBOARD_PATH)
+        assert html.status_code == 200
+        assert html.headers["content-type"].startswith("text/html")
+        assert "sha256-" in html.headers["content-security-policy"]
+        assert html.headers["cache-control"] == "no-store"
+        blank = await http.get(panel_origin + DASHBOARD_DATA_PATH)
+        assert blank.json() == {**gate.dashboard.snapshot(), "updated_at": blank.json()["updated_at"]}
+        assert not blank.json()["recent"]
+        for method, path in [("GET", CARD_PATH), ("POST", "/"), ("POST", DASHBOARD_DATA_PATH),
+                             ("GET", "/painel/dados/extra")]:
+            blocked = await http.request(method, panel_origin + path)
+            assert blocked.status_code == 404
+        assert (await http.get(origin + DASHBOARD_PATH)).status_code == 404
+    print("JWT ausente ou inválido: Agent Card e RPC negados (401).", flush=True)
+
+    async with httpx.AsyncClient(
+        trust_env=False, timeout=5,
+        headers={"Cf-Access-Jwt-Assertion": token, "A2A-Version": "1.0"},
+    ) as http:
+        denied_route = await http.get(origin + "/fora-do-escopo")
+        assert denied_route.status_code == 404
+        assert "x-devfest-run" not in denied_route.headers
+        denied_method = await http.post(
+            origin + "/", json={"jsonrpc": "2.0", "id": 1, "method": "GetTask", "params": {}}
+        )
+        assert denied_method.status_code == 400
+        assert "x-devfest-run" not in denied_method.headers
+        assert gate.accepted == 0
+        runs, methods = [], []
+
+        async def record_run(reply):
+            runs.append(reply.headers.get("x-devfest-run"))
+
+        http.event_hooks["response"].append(record_run)
+        card = await A2ACardResolver(httpx_client=http, base_url=origin).get_agent_card()
+        assert runs == [gate.run_id], "Agent Card sem marcador"
+        interfaces = card.supported_interfaces
+        assert card.capabilities.streaming
+        assert any(i.protocol_binding == "JSONRPC" and i.protocol_version == "1.0"
+                   and urlsplit(i.url).netloc == urlsplit(expected_origin).netloc
+                   for i in interfaces)
+        if origin != expected_origin:
+            print("Agent Card anuncia a origem HTTPS; sessão local sem tráfego externo.", flush=True)
+            return
+        async def record_method(request):
+            if request.method == "POST":
+                assert urlsplit(str(request.url)).netloc == urlsplit(origin).netloc
+                methods.append(json.loads(request.content)["method"])
+
+        http.event_hooks["request"].append(record_method)
+        factory = ClientFactory(ClientConfig(
+            streaming=True, httpx_client=http, supported_protocol_bindings=["JSONRPC"]
+        ))
+        remote = RemoteA2aAgent(
+            name="policy_remote", agent_card=card, a2a_client_factory=factory, use_legacy=False,
+        )
+        runner = InMemoryRunner(agent=remote)
+        try:
+            for resource, expected in [("faq", FAQ), ("financeiro_demo", DENIED), ("faq", FAQ)]:
+                assert await response(runner, resource) == expected
+                print(f"A2A / {resource}: {expected['status']}", flush=True)
+        finally:
+            await runner.close()
+        assert methods == ["SendStreamingMessage"] * 3
+        assert runs == [gate.run_id] * 4 and gate.accepted == 3
+        print("A2A 1.0 JSON-RPC streaming verificado com correlação de execução.", flush=True)
+
+        for credential in [token, second_token]:
+            discovered = await http.get(
+                origin + CARD_PATH, headers={"Cf-Access-Jwt-Assertion": credential},
+            )
+            assert discovered.status_code == 200
+        panel = await http.get(panel_origin + DASHBOARD_DATA_PATH)
+        report = panel.json()
+        assert (report["agent_count"], report["discovery_count"],
+                report["allowed_count"], report["denied_count"]) == (2, 3, 2, 1), report
+        assert [(event["agent"], event["outcome"]) for event in report["recent"]] == [
+            ("Agente 02", "connected"), ("Agente 01", "connected"), ("Agente 01", "allowed"),
+            ("Agente 01", "denied"), ("Agente 01", "allowed"), ("Agente 01", "connected"),
+        ]
+        assert all(set(event) == {"time", "agent", "outcome"} for event in report["recent"])
+        assert ".access" not in panel.text and token not in panel.text and FAQ["text"] not in panel.text
+        print("Painel somente leitura: duas identidades sintéticas, três Agent Cards e decisões 2/1.",
+              flush=True)
+
+
+async def main(args):
+    if args.self_test:
+        verifier, token, second_token, invalid_tokens = access_fixtures()
+    else:
+        try:
+            verifier = AccessVerifier(
+                args.access_issuer, args.access_audience, read_public_jwks(args.access_jwks),
+            )
+        except (OSError, ValueError, KeyError, TypeError, jwt.PyJWTError, RecursionError):
+            raise SystemExit("O snapshot JWKS público não pôde ser validado.") from None
+    dashboard = Dashboard(Path(__file__).with_name("dashboard.html").read_bytes())
+    run_id = secrets.token_hex(6)
+    with socket.socket() as agent_socket, socket.socket() as panel_socket:
+        for listener, selected_port in [(agent_socket, args.port), (panel_socket, args.dashboard_port)]:
+            listener.bind(("127.0.0.1", selected_port))
+            listener.listen(64)
+        host, port = agent_socket.getsockname()
+        panel_port = panel_socket.getsockname()[1]
+        origin = f"http://{host}:{port}"
+        panel_origin = f"http://{host}:{panel_port}"
+        scheme = "https" if args.advertised_host else "http"
+        advertised_host = args.advertised_host or host
+        advertised_port = 443 if args.advertised_host else port
+        advertised = f"{scheme}://{advertised_host}:{advertised_port}"
+        app = to_a2a(
+            WorkshopPolicy(name="workshop_policy"), host=advertised_host,
+            port=advertised_port, protocol=scheme,
+        )
+        gate = AccessGate(app, verifier, dashboard, run_id)
+
+        async def workshop(scope, receive, send):
+            if scope["type"] == "http" and scope["server"][1] == panel_port:
+                await dashboard(scope, receive, send)
+            else:
+                await gate(scope, receive, send)
+
+        server = uvicorn.Server(uvicorn.Config(
+            workshop, host=host, port=port, log_level="critical", access_log=False,
+            proxy_headers=False, backlog=64, limit_concurrency=48,
+        ))
+        serving = asyncio.create_task(server.serve(sockets=[agent_socket, panel_socket]))
+        try:
+            async with asyncio.timeout(8):
+                while not server.started:
+                    if serving.done():
+                        await serving
+                        raise RuntimeError("Servidor local indisponível.")
+                    await asyncio.sleep(.035)
+            assert agent_socket.getsockname()[0] == panel_socket.getsockname()[0] == "127.0.0.1"
+            print(f"Listener: {origin} run={run_id}", flush=True)
+            print(f"Painel: {panel_origin}{DASHBOARD_PATH}", flush=True)
+            if args.self_test:
+                await verify(origin, advertised, panel_origin, token, second_token, invalid_tokens, gate)
+            else:
+                await asyncio.sleep(args.duration)
+        finally:
+            server.should_exit = True
+            await asyncio.wait_for(serving, 8)
+    async with httpx.AsyncClient(trust_env=False, timeout=1) as http:
+        for url in [origin + CARD_PATH, panel_origin + DASHBOARD_PATH]:
+            try:
+                await http.get(url)
+            except httpx.ConnectError:
+                continue
+            raise RuntimeError("Listener de ensaio ainda responde.")
+        print("Agente e painel encerrados.", flush=True)
+
+
+def verify_home_denied(path):
+    if path is None:
+        return
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except PermissionError:
+        print("Teste de confinamento: leitura no home bloqueada pelo sistema.", flush=True)
+    else:
+        os.close(fd)
+        raise SystemExit("Teste de confinamento falhou.")
+
+
+def arguments():
+    parser = argparse.ArgumentParser(description="Agente de autorização sintético do DevFest")
+    modes = parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument("--self-test", action="store_true")
+    modes.add_argument("--duration", type=int, metavar="SEGUNDOS")
+    parser.add_argument("--port", type=int)
+    parser.add_argument("--dashboard-port", type=int)
+    parser.add_argument("--advertised-host")
+    parser.add_argument("--access-issuer")
+    parser.add_argument("--access-audience")
+    parser.add_argument("--access-jwks", type=Path)
+    parser.add_argument("--test-home-denial", type=Path)
+    args = parser.parse_args()
+    if args.port is None:
+        args.port = 0 if args.self_test else 8787
+    if args.dashboard_port is None:
+        args.dashboard_port = 0 if args.self_test else 8788
+    if any(not 0 <= port <= 65535 for port in (args.port, args.dashboard_port)):
+        parser.error("Selecione uma porta TCP válida.")
+    if args.port and args.port == args.dashboard_port:
+        parser.error("Use uma porta para A2A e outra para o painel.")
+    if args.advertised_host and not re.fullmatch(
+        r"(?=.{1,253}$)(?:[a-zA-Z0-9-]+\.)+[a-zA-Z][a-zA-Z0-9-]*",
+        args.advertised_host,
+    ):
+        parser.error("Forneça apenas o hostname DNS aprovado.")
+    if not args.self_test:
+        if not 1 <= args.duration <= 3600:
+            parser.error("Selecione uma duração de até 3600 segundos.")
+        if not all((args.advertised_host, args.access_issuer, args.access_audience, args.access_jwks)):
+            parser.error("O servidor requer hostname, emissor, audiência e snapshot JWKS.")
+        if not re.fullmatch(r"https://[a-zA-Z0-9-]+\.cloudflareaccess\.com", args.access_issuer):
+            parser.error("Use o emissor canônico HTTPS da equipe Cloudflare Access.")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", args.access_audience):
+            parser.error("Use a audiência do aplicativo Access do DevFest.")
+    return args
+
+
+if __name__ == "__main__":
+    args = arguments()
+    try:
+        os.getcwd()
+    except PermissionError:
+        raise SystemExit("Inicie o agente a partir do diretório de ensaio fora do home.") from None
+    verify_home_denied(args.test_home_denial)
+    asyncio.run(main(args))
