@@ -76,6 +76,8 @@ O ensaio individual de 19/11 confirmou a abertura do login a partir do Colab hos
 
 Ainda em 19/11, um reteste em Colab hospedado com Python 3.13.18, ADK 2.14.1 e GenAI 2.34.0 executou a primeira classificação do notebook com `gemini-3.8-flash` pela API `v1beta`. O FAQ retornou HTTP 503 em 2,92 s, sem proposta nem metadados de tokens. O reteste terminou após essa resposta. [Erros da Gemini API](https://aistudio.google.com/docs/api-errors)
 
+Na verificação seguinte, o painel público do Google indicava operação normal para o nível gratuito. No projeto do ensaio, a chamada do FAQ com o mesmo stack atingiu o limite local de 65 s, sem proposta ou metadados de tokens. A disponibilidade do 3.8 Flash para a oficina ficou pendente. [Status da Gemini API](https://aistudio.google.com/status)
+
 Uma verificação local do HTML e do JSON do painel, com duas identidades sintéticas e o serviço A2A real, registrou seis respostas SSE, duas flags nos clientes e quatro permissões e duas negações no painel. O JavaScript exibiu os totais e os 12 eventos mais recentes. O painel usou apelidos temporários. O ensaio público simultâneo com duas contas reais continua pendente.
 
 O autoteste por e-mail passou no Mac confinado com duas identidades sintéticas. Na verificação da subida em loopback, o Agent Card e o RPC sem credenciais retornaram `401`, o painel respondeu `200` com os contadores zerados e as duas portas fecharam no fim da janela. O convite inclui a instalação do `cloudflared` só para quem pretende usar o A2A ao vivo.
