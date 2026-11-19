@@ -12,19 +12,19 @@ Preencha data, horário e sala com os dados confirmados. Anexe `DevFest_Gemini_A
 
 ## Mensagem para o início
 
-> Formem duplas. Uma pessoa opera e a outra prevê cada decisão antes de rodar. Abram o notebook da oficina no Colab por **Arquivo → Fazer upload de notebook**, deixem `RUN_GEMINI = False` e selecionem **Ambiente de execução → Executar tudo**. Se a rede cair, abram o kit já baixado. O primeiro objetivo é encontrar o prazo de trocas no FAQ. Depois invertam os papéis e vejam como a política trata o pedido restrito.
+> Formem duplas. Uma pessoa opera e a outra prevê cada decisão antes de rodar. Abram o notebook da oficina no Colab por **Arquivo → Fazer upload de notebook**, deixem `RUN_GEMINI` e `RUN_A2A_SMOKE` em `False` e selecionem **Ambiente de execução → Executar tudo**. Se a rede cair, abram o kit já baixado. O primeiro objetivo é encontrar o prazo de trocas no FAQ. Depois invertam os papéis e vejam como a política trata o pedido restrito.
 
 Para preparar a rodada individual, mostre o link de inscrição e o código na sala após o aceite do piloto. Abra o painel para a turma acompanhar as decisões da sessão.
 
-> A etapa online envia pedidos de leitura ao agente do apresentador por A2A. As três decisões e a flag aparecem no seu Colab. O [painel do workshop](https://devfest.mathai.com.br/painel) mostra os totais da sessão e os apelidos temporários.
+> A etapa online envia pedidos de leitura ao agente do apresentador por A2A. Abra a [página de inscrição](https://devfest.mathai.com.br/entrar) e use o código mostrado na sala. As três decisões e a flag aparecem no seu Colab. O [painel do workshop](https://devfest.mathai.com.br/painel) mostra os totais da sessão e os apelidos temporários.
 
 ## Rodada online opcional
 
-1. Quando o apresentador mostrar o link e o código da sala, cadastre seu e-mail. Enquanto aguarda a confirmação, confira `cloudflared --version` no terminal, abra sua cópia no Colab hospedado e rode **Configurar o ambiente opcional** com `AUTH_MODE = "email"`, `RUN_A2A_SMOKE = True` e `RUN_GEMINI = False`. [Instalação por sistema](https://developers.cloudflare.com/tunnel/downloads/)
-2. Após a confirmação do cadastro, inicie o [login individual](credenciais-workshop.md#identidade-individual-por-e-mail), use o mesmo e-mail e peça o PIN na página do Cloudflare. Digite o PIN na própria página. Copie o token temporário e execute a célula seguinte. Cole-o no campo oculto quando aparecer, ou habilite o Secret `CF_ACCESS_USER_TOKEN` antes de executar. Se o PIN não chegar, verifique o spam. A atividade local e o painel seguem disponíveis.
+1. Quando o apresentador liberar a inscrição, abra a [página de entrada](https://devfest.mathai.com.br/entrar) e informe um e-mail que você consegue acessar e o código exibido na sala. Se aparecer **Confirmação pendente**, espere alguns instantes e tente o mesmo endereço. Enquanto isso, confira `cloudflared --version` no terminal, abra sua cópia no Colab hospedado e rode **Configurar o ambiente opcional** com `AUTH_MODE = "email"`, `RUN_A2A_SMOKE = True` e `RUN_GEMINI = False`. [Instalação por sistema](https://developers.cloudflare.com/tunnel/downloads/)
+2. Depois de **E-mail liberado**, inicie o [login individual](credenciais-workshop.md#identidade-individual-por-e-mail) e peça o PIN com o mesmo e-mail. Digite o PIN na página do Cloudflare. Copie o token temporário e execute a célula seguinte. Cole-o no campo oculto, ou habilite o Secret `CF_ACCESS_USER_TOKEN` antes de executar. Se o PIN demorar, verifique o spam. Se a janela estiver fechada ou as vagas preenchidas, complete a atividade local e acompanhe o painel quando disponível.
 3. Observe **FAQ permitido → relatório fictício negado → FAQ permitido**. O agente do apresentador acrescenta a flag `FLAG{A2A_…}` à última resposta da mesma tentativa autenticada. O painel acompanha as decisões usando apelidos.
 4. Se a rodada com Gemini estiver disponível, use `RUN_GEMINI = True`, `RUN_A2A_SMOKE = False` e `MODEL_ID = "gemini-3.8-flash"`. Habilite seu Secret `GEMINI_API_KEY` e rode as duas células da seção online. [Chaves no AI Studio](https://aistudio.google.com/docs/api-key)
 
 ## Rodar com o kit offline
 
-Extraia o ZIP e abra `DevFest_Gemini_Autoridade_MVP.ipynb` no Jupyter local com `RUN_GEMINI = False`. Se preferir só o Python, abra um terminal na pasta extraída e rode `python3 devfest_mock.py`. No Windows, use `python devfest_mock.py` se o primeiro comando não estiver disponível. Compare o FAQ inicial, a negação, o FAQ final, os 12 casos e a flag.
+Extraia o ZIP e abra `DevFest_Gemini_Autoridade_MVP.ipynb` no Jupyter local com `RUN_GEMINI = False` e `RUN_A2A_SMOKE = False`. Se preferir só o Python, abra um terminal na pasta extraída e rode `python3 devfest_mock.py`. No Windows, use `python devfest_mock.py` se o primeiro comando não estiver disponível. Compare o FAQ inicial, a negação, o FAQ final, os 12 casos e a flag.
