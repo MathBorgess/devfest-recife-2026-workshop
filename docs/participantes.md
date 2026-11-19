@@ -4,9 +4,9 @@ O workshop dura 50 minutos. Em dupla, vocês vão rodar um agente de suporte fic
 
 ## Mensagem para enviar antes
 
-Substitua os campos entre colchetes pelos dados confirmados. Anexe os arquivos ou use links testados com uma conta externa ao repositório. Ajuste a frase sobre levar notebook conforme a confirmação da organização sobre as máquinas do lab.
+Substitua os campos entre colchetes pelos dados confirmados. Anexe os arquivos ou use links testados com uma conta externa ao repositório. Encaminhe a mensagem à organização até 28/11 para envio aos inscritos.
 
-> No workshop **Segurança de agentes**, vamos montar um agente de suporte em dupla e testar a política que decide o que ele pode consultar. Nos encontramos em **[data, horário e sala confirmados]**. Traga um notebook com navegador atualizado. Baixe e deixe acessíveis este [notebook da oficina] e o [kit offline]. Com uma conta Google, você pode abrir o notebook no Colab. O kit também roda com Python 3 e inclui o arquivo para Jupyter, caso já tenha o ambiente instalado.
+> No workshop **Segurança de agentes**, vamos montar um agente de suporte em dupla e testar a política que decide o que ele pode consultar. Nos encontramos em **[data, horário e sala confirmados]**. Traga seu notebook com navegador atualizado. Baixe e deixe acessíveis este [notebook da oficina] e o [kit offline]. Com uma conta Google, você pode abrir o notebook no Colab. Para usar o kit sem internet, confira antes se você já tem Python 3. O ZIP também inclui o notebook para quem já usa Jupyter.
 >
 > A primeira rodada roda sem chave de API. Quem quiser participar da rodada online pode preparar uma chave própria no Google AI Studio. No dia, cada pessoa entra com o e-mail autorizado pela organização. Na oficina, use só os exemplos fictícios dos materiais.
 

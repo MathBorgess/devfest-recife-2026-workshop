@@ -12,11 +12,10 @@ O [guia da turma](docs/participantes.md) reúne os materiais, o preparo e os pas
 
 ## Etapa online com Gemini e A2A
 
-1. Use um runtime hospedado do Colab. A pessoa que executa o notebook cadastra a própria chave da Gemini API em **Secrets** (ícone de chave), com o nome `GEMINI_API_KEY`. Confira o projeto e a cota no [Google AI Studio](https://aistudio.google.com/api-keys).
-2. Para a rodada individual, use `AUTH_MODE = "email"` e autentique pelo endereço autorizado pela organização. Passe a credencial temporária no campo oculto do Colab ou em `CF_ACCESS_USER_TOKEN`. A configuração de ensaio com Service Token continua disponível ao apresentador. [Credenciais e login](docs/credenciais-workshop.md)
-3. Quando a organização liberar `https://devfest.mathai.com.br`, ajuste `RUN_GEMINI = True` na configuração da seção online. Execute a célula de configuração e, depois, a célula de teste remoto. Observe as três decisões esperadas `allowed → denied → allowed` e o marcador da sessão.
-4. Use `gemini-3.8-flash`, o modelo padrão. Para demonstrar o Hydrogen, selecione `gemini-4-hydrogen` e execute novamente as duas células. Se faltar acesso ao serviço ou uma credencial, volte a `RUN_GEMINI = False` e siga com a atividade local.
-5. No modo por e-mail, a terceira resposta inclui a flag da tentativa. Durante a sessão, acompanhe as decisões e os apelidos temporários em [devfest.mathai.com.br/painel](https://devfest.mathai.com.br/painel).
+1. Quando a organização liberar a rodada individual, use um runtime hospedado do Colab. Configure `AUTH_MODE = "email"` e autentique com seu endereço autorizado. Informe a credencial temporária no campo oculto ou em `CF_ACCESS_USER_TOKEN`. [Credenciais e login](docs/credenciais-workshop.md)
+2. Para rodar o A2A com os casos fixos do workshop, use `RUN_A2A_SMOKE = True` e `RUN_GEMINI = False`. Execute **Configurar o ambiente opcional** e depois a célula seguinte. Confira as três decisões `allowed → denied → allowed`, o marcador da sessão e a flag da terceira resposta.
+3. Se a rodada com modelo estiver disponível, use `RUN_A2A_SMOKE = False`, `RUN_GEMINI = True` e `MODEL_ID = "gemini-3.8-flash"`. Habilite sua chave `GEMINI_API_KEY` em **Secrets** e execute as mesmas duas células. [Chaves no Google AI Studio](https://aistudio.google.com/api-keys)
+4. Durante a sessão, acompanhe os totais e apelidos temporários no [painel do workshop](https://devfest.mathai.com.br/painel). O painel abre na janela de demonstração. Se a rota ficar indisponível, use a atividade local.
 
 Use os exemplos fictícios fornecidos. Antes de compartilhar uma cópia, volte ao modo local e limpe as saídas.
 

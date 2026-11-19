@@ -6,9 +6,9 @@ Pergunta de abertura. Se meu agente consegue ler um documento, quem fala com ele
 
 ## Antes do evento
 
-1. Confirme com a organização a sala, os 50 minutos, o horário de montagem e o canal usado para enviar o material. Confira Wi-Fi, projetor e adaptador, capacidade para as duplas, tomada e navegador atualizado. Peça acesso de teste a Colab e `devfest.mathai.com.br` na rede da sala.
-2. Congele o notebook de distribuição `DevFest_Gemini_Autoridade_MVP.ipynb` com `RUN_GEMINI = False`, `RUN_A2A_SMOKE = False`, `outputs: []` e `execution_count: null`. Monte o ZIP com esse notebook, `devfest_mock.py` e instruções para rodar offline. Valide o arquivo ou link com uma conta que não tenha acesso ao repositório. Guarde as duas cópias no Mac e em uma mídia de contingência.
-3. Envie, de preferência 24–48 h antes, a [mensagem de preparação](docs/participantes.md#mensagem-para-enviar-antes) com o notebook, o ZIP e o horário confirmado. Peça que baixem ambos. Quem quiser a etapa online prepara a própria conta Google e chave do AI Studio. A atividade principal roda sem chave.
+1. Planeje chegar às 13h para preparar a sessão das 13h30. Confirme a janela com a produção do Lab 1 e teste Wi-Fi, Colab, AI Studio, `devfest.mathai.com.br`, projetor e tomadas. A turma traz notebook próprio. O guia do evento informa HDMI e pede que o apresentador leve adaptador se usar USB-C. [Guia do palestrante](https://gdg.rec.br/devfest2026/guia-palestrante)
+2. Congele o notebook de distribuição `DevFest_Gemini_Autoridade_MVP.ipynb` com `RUN_GEMINI = False`, `RUN_A2A_SMOKE = False`, `outputs: []` e `execution_count: null`. Use o [kit offline conferido](#kit-offline-conferido) ou monte o ZIP com o notebook, `devfest_mock.py` e instruções. Valide a entrega em uma conta sem acesso ao repositório. Guarde as duas cópias no Mac e em uma mídia de contingência.
+3. Envie à organização até **28/11** a [mensagem de preparação](docs/participantes.md#mensagem-para-enviar-antes) com o notebook, o ZIP e o horário confirmado. A organização repassa os pré-requisitos aos inscritos. Peça que baixem os arquivos e indiquem se já dispõem de Python 3 como contingência. A atividade principal roda sem chave. Quem quiser a etapa com Gemini prepara uma chave própria no AI Studio. [Guia do palestrante](https://gdg.rec.br/devfest2026/guia-palestrante)
 4. Prepare a lista de e-mails autorizados para a rodada individual, confira os assentos do Access e use uma duração que cubra a atividade. Revise as cotas do projeto de teste para o Gemini 3.8 Flash. Faça a autorização no Access e mantenha a lista fora do material coletivo.
 
 ## Preparação no Mac
@@ -16,7 +16,7 @@ Pergunta de abertura. Se meu agente consegue ler um documento, quem fala com ele
 | Quando | O que fazer | Resultado esperado |
 |---|---|---|
 | Na véspera | Siga [Subida e ensaio](docs/credenciais-workshop.md#subida-e-ensaio). Prepare o venv e o diretório em `/tmp`, instale os pins do apresentador, execute `--self-test` com o perfil de sandbox e confirme a restrição de acesso ao home. | O autoteste verifica JWTs, as três decisões em streaming e o fechamento da porta local. O processo A2A usa o diretório de trabalho fora do home. |
-| 30 min antes | Abra as cópias local e de apresentação, projete só a janela do exercício, valide a rede da sala e confira o JWKS da aplicação Access. Deixe o pacote offline e o smoke A2A local disponíveis. | O kit funciona sem internet. O terminal do conector, o painel Secrets e a entrega privada ficam fora da projeção. |
+| 30 min antes | Abra as cópias local e de apresentação, teste o HDMI, valide a rede da sala e confira o JWKS da aplicação Access. Deixe o pacote offline e o smoke A2A local disponíveis. | O kit funciona sem internet. O terminal do conector, o painel Secrets e a entrega privada ficam fora da projeção. |
 | 5 min antes | Suba a origem no Mac em `127.0.0.1:8787`, com o limite de duração de 3.600 segundos, e inicie somente o conector `devfest-mac`. Abra o painel local em `http://127.0.0.1:8788/painel`. Confira os controles rápidos de rota e credenciais. | A janela cobre os 50 minutos e o encerramento. A origem aceita somente requisições A2A autorizadas e o painel abre em modo de leitura. |
 | No início | Projete a [mensagem de abertura](docs/participantes.md#mensagem-para-o-início), disponibilize o arquivo limpo e forme duplas. Se a rodada online tiver sido validada, explique o login individual e deixe a preparação opcional do Colab com quem já concluiu o primeiro FAQ. | A turma começa com `RUN_GEMINI = False`. Quem usa a etapa online autentica com o próprio e-mail, prepara o ambiente e habilita a chave Gemini se for usar geração. |
 
@@ -54,7 +54,7 @@ A flag funciona como comprovante didático acompanhado das três saídas. O inci
 
 ## Ensaio e evidência
 
-| Etapa | Critério de aceite | Estado em 18/11 |
+| Etapa | Critério de aceite | Estado até 19/11 |
 |---|---|---|
 | Colab hospedado, modo local | Em runtime limpo, use **Executar tudo** com `RUN_GEMINI = False`. Aparecem FAQ, negação, FAQ, flag e 12 casos aprovados. Repita com uma pessoa sem GitHub ou chave. | 18/11: execução hospedada passou em CPU com Python 3.13.18 na cópia privada. Teste de distribuição para participante pendente. |
 | Contingência sem internet | Cópia local já baixada. Rode todas as células em Jupyter local previamente instalado ou use o script Python. | Python 3.12.1 no Mac. Seis células e o script passaram com rede bloqueada por sandbox. Jupyter executado em kernel novo em 1,87 s, com saídas apenas em memória. |
@@ -64,7 +64,7 @@ A flag funciona como comprovante didático acompanhado das três saídas. O inci
 | A2A | Repetir descoberta do card e streaming do Colab hospedado. Compare o marcador da origem e valide negação sem credencial. | Duas credenciais distintas passaram pelo Cloudflare até o Mac e receberam `allowed → denied → allowed` por SSE. A revisão com limites de conexão separados repetiu a mesma sequência no Colab hospedado com um novo par e marcador confirmado no Mac. Agent Card e RPC sem credencial retornaram `403` na borda. |
 | Painel | Abrir como espectador, testar com credenciais de duas duplas e comparar os totais com o resultado dos clientes. | O primeiro ensaio público registrou 2 agentes, 2 cards, 4 permissões e 2 negativas. A revisão com limites separados passou em dois lotes locais de 80 leituras simultâneas com A2A autenticado e em 80 leituras públicas com até 20 conexões simultâneas pelo Cloudflare. As três decisões da revisão apareceram no painel público. A capacidade na rede da sala permanece por testar. |
 | Tempo iniciante | Duas pessoas, uma delas sem acesso ao repositório ou chave. Cronometre do recebimento até o primeiro FAQ, com meta de até 20 min. Registre também bloqueio, fechamento em 50 min e troca de plano. | Ensaio de pessoa iniciante pendente. |
-| Sala e distribuição | Confirme grade final, Wi-Fi que alcance Colab e AI Studio, projeção e modo de entrega. Teste download com uma conta que não tenha acesso ao repo. | Janela e sala preliminares recebidas da organização. Infraestrutura e distribuição pendentes. |
+| Sala e distribuição | Confirme grade final, Wi-Fi que alcance Colab e AI Studio, projeção e modo de entrega. Teste download com uma conta que não tenha acesso ao repo. | Grade preliminar de 50 min no Lab 1. O guia oficial confirma BYOD, HDMI, chegada 30 min antes e envio dos pré-requisitos até 28/11. A disponibilidade de Python nas máquinas da turma, o teste da rede e o canal de entrega ainda precisam ser verificados. [Guia do palestrante](https://gdg.rec.br/devfest2026/guia-palestrante) |
 
 Em 27/11, revisar a demo e repetir o ensaio com o projeto do evento. Em 29/11, rodar o percurso iniciante, medir a distribuição das credenciais e testar a troca para offline. Em 03/12, ensaiar com o kit congelado, verificar rede/projeção e guardar a versão por hash.
 
@@ -73,6 +73,16 @@ Em 19/11, uma chamada curta ao Gemini 3.8 Flash pela Gemini Developer API retorn
 O ensaio individual de 19/11 confirmou a abertura do login a partir do Colab hospedado e a entrega do código do Access à conta de ensaio. A sessão de transferência terminou antes da confirmação do código. Em loopback, duas identidades sintéticas assinadas completaram o A2A e receberam flags distintas. A regra temporária foi desvinculada após o ensaio.
 
 Às 09h32 de 19/11 (Recife), o apresentador confirmou o código do Cloudflare Access com sua conta. O Colab hospedado descobriu o Agent Card e recebeu `allowed → denied → allowed` em três respostas A2A 1.0 por SSE. A última trouxe uma flag sintética válida. O marcador `90062592d8c8` coincidiu com as três sequências da origem confinada no Mac. O painel local contou um agente, uma descoberta, duas permissões e uma negação, com apelido temporário. A política temporária foi removida, o túnel e a origem foram parados e o Colab ficou desconectado, com o notebook limpo. O Gemini ficou desligado. Antes da rodada individual da turma, faltam a segunda conta real e o teste de bloqueio de uma conta fora da lista com a política ativa.
+
+Ainda em 19/11, um reteste em Colab hospedado com Python 3.13.18, ADK 2.14.1 e GenAI 2.34.0 executou a primeira classificação do notebook com `gemini-3.8-flash` pela API `v1beta`. O FAQ retornou HTTP 503 em 2,92 s, sem proposta nem metadados de tokens. O reteste terminou após essa resposta. [Erros da Gemini API](https://aistudio.google.com/docs/api-errors)
+
+Uma verificação local do HTML e do JSON do painel, com duas identidades sintéticas e o serviço A2A real, registrou seis respostas SSE, duas flags nos clientes e quatro permissões e duas negações no painel. O JavaScript exibiu os totais e os 12 eventos mais recentes. O painel usou apelidos temporários. O ensaio público simultâneo com duas contas reais continua pendente.
+
+### Kit offline conferido
+
+O arquivo de envio `devfest-recife-2026-kit-offline.zip` inclui `DevFest_Gemini_Autoridade_MVP.ipynb`, `devfest_mock.py` e `LEIA-ME.md`. O notebook e o script extraídos são idênticos aos arquivos da revisão `ce7535b`. Nesse ZIP, o SHA-256 é `fa23a1aff2938786bb556fb1f97a90f94fa714fb895fdf26d465d231dc341942`. Confira o arquivo com `unzip -t` e `shasum -a 256` antes de enviá-lo.
+
+Em 19/11, o notebook extraído rodou em um kernel Jupyter novo e o script rodou com Python 3.12.1. Com acesso à rede bloqueado, ambos passaram os 12 casos, exibiram as três decisões e retornaram a flag local. O script levou 0,049 s. O notebook levou 3,742 s contando o processo Jupyter completo, com as saídas em memória. O ensaio cronometrado com uma pessoa iniciante continua pendente.
 
 ### Gemini, custos e resultados observados
 
@@ -116,7 +126,7 @@ flowchart LR
 
 O modo individual usa o e-mail autenticado no Cloudflare Access. A origem verifica o JWT antes de aceitar A2A, e o painel público exibe apelidos temporários. Prepare a política individual e o túnel pelo [procedimento de credenciais](docs/credenciais-workshop.md). Os ensaios anteriores com Service Tokens continuam registrados para referência de transporte.
 
-O painel acompanha as decisões do serviço durante a sessão. Use os identificadores temporários para diferenciar duplas e as contagens para comparar a atividade com os resultados no Colab. Para uma divergência com uma dupla, confirme o marcador da sessão, o status no Colab e se a etapa de geração chegou ao RPC. Uma negativa de política é uma decisão `denied` do agente. Um `403` do Access é um bloqueio de entrada antes do agente.
+O [painel público](https://devfest.mathai.com.br/painel) abre durante a sessão com o túnel e a origem ativos. Uma consulta autorizada ao Agent Card registra a descoberta. As permissões e negações aparecem quando o RPC chega ao executor. Use os apelidos temporários e as contagens para comparar a atividade com os resultados no Colab. Para uma divergência com uma dupla, confirme o marcador da sessão, o status no Colab e se a etapa de geração chegou ao RPC. Uma negativa de política é uma decisão `denied` do agente. Um `403` do Access é um bloqueio de entrada antes do agente.
 
 O smoke local serve como contingência com identidade sintética fixa. Mantenha o bind em `127.0.0.1`.
 
@@ -138,14 +148,14 @@ Antes do evento, repita estes controles com o cliente real do participante e dua
 
 ## Confirmação com a organização
 
-Confirme início, término e antecedência para montagem. Peça rede de teste no NERD Lab 1, capacidade para a turma e acesso a Colab. Verifique resolução, HDMI/USB-C e adaptador do projetor. Pergunte se a turma usa notebooks próprios ou do lab, se há navegadores atualizados, conta Google e Python 3 disponível na contingência. Combine um canal para o arquivo avulso, tomadas e suporte no começo da sessão.
+Confirme início, término e acesso para montagem no Lab 1. Peça rede de teste que alcance Colab, AI Studio e o domínio do workshop. Confirme resolução do projetor, tomadas e capacidade da sala. Combine o canal de entrega do notebook e do ZIP e como verificar os pré-requisitos dos inscritos. Leve adaptador USB-C para HDMI. [Guia do palestrante](https://gdg.rec.br/devfest2026/guia-palestrante)
 
 Mensagem para responder no fio da organização.
 
 > Oi, pessoal! Para fechar o ensaio da oficina Segurança de agentes, vocês conseguem confirmar se seguimos no NERD Lab 1 em 5/12, das 13h30 às 14h20, e a partir de que horário posso montar?
 >
-> Preciso testar o Wi-Fi da sala com Google Colab, AI Studio e `devfest.mathai.com.br`. Qual rede vamos usar e quantas pessoas estão previstas? Queria confirmar também a conexão do projetor, HDMI ou USB-C, e se a turma traz notebook próprio ou usa as máquinas do lab. Se forem as máquinas do lab, elas têm navegador atualizado e Python 3?
+> Vi no guia a orientação de chegar 30 minutos antes, usar o projetor HDMI e pedir que a turma traga notebook próprio. Qual rede vamos usar para testar Google Colab, AI Studio e `devfest.mathai.com.br` no Lab 1? Quantas pessoas estão previstas? O kit de contingência roda em Python 3. Se a rede cair e alguém estiver sem Python, vou conduzir a atividade pela projeção.
 >
-> Qual canal vocês preferem para enviar o notebook e o kit offline com antecedência?
+> Qual canal devo usar para encaminhar a mensagem, o notebook e o kit offline até 28/11?
 
 Leve o notebook limpo e o ZIP local com script e instruções. Verifique `outputs: []`, `execution_count: null` e Gemini desligado no arquivo de entrega. O ZIP foi aberto e o script extraído foi executado com a rede bloqueada. O Colab hospedado requer conexão mesmo quando as células dispensam rede. O teste de contingência usa a cópia baixada. [FAQ do Colab](https://research.google.com/colaboratory/faq.html)
