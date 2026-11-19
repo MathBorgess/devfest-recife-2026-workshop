@@ -7,9 +7,11 @@ import json
 import os
 import re
 import secrets
+import signal
 import socket
 import time
 from collections import Counter, deque
+from contextlib import nullcontext
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,6 +41,8 @@ MAX_JWKS = 256 * 1024
 ACCESS_HEADER = b"cf-access-jwt-assertion"
 DASHBOARD_PATH = "/painel"
 DASHBOARD_DATA_PATH = "/painel/dados"
+AGENT_CONCURRENCY = 48
+DASHBOARD_CONCURRENCY = 128
 POLICY_SESSION = ContextVar("workshop_policy_session", default=None)
 
 
@@ -422,6 +426,61 @@ async def verify(origin, expected_origin, panel_origin, token, second_token, inv
               flush=True)
 
 
+class WorkshopServer(uvicorn.Server):
+    def capture_signals(self):
+        # Both listeners follow the same process-level shutdown signals.
+        return nullcontext()
+
+
+async def serve_workshop(listeners, session):
+    loop = asyncio.get_running_loop()
+    stop = asyncio.Event()
+    signals = (signal.SIGINT, signal.SIGTERM)
+    for kind in signals:
+        loop.add_signal_handler(kind, stop.set)
+
+    servers = [server for server, _ in listeners]
+    serving = [asyncio.create_task(server.serve(sockets=[listener]))
+               for server, listener in listeners]
+    stopping = asyncio.create_task(stop.wait())
+    session_task = None
+    try:
+        async with asyncio.timeout(8):
+            while not all(server.started for server in servers):
+                finished, _ = await asyncio.wait(
+                    [*serving, stopping], timeout=.035, return_when=asyncio.FIRST_COMPLETED,
+                )
+                if finished:
+                    for task in finished:
+                        await task
+                    if finished != {stopping}:
+                        raise RuntimeError("Um dos serviços locais não iniciou.")
+                    return
+
+        session_task = asyncio.create_task(session())
+        finished, _ = await asyncio.wait(
+            [*serving, stopping, session_task], return_when=asyncio.FIRST_COMPLETED,
+        )
+        for task in finished:
+            await task
+        if finished.intersection(serving):
+            raise RuntimeError("Um dos serviços locais encerrou durante a sessão.")
+    finally:
+        for server in servers:
+            server.should_exit = True
+        stopping.cancel()
+        if session_task is not None:
+            session_task.cancel()
+        cleanup = serving + [stopping]
+        if session_task is not None:
+            cleanup.append(session_task)
+        try:
+            await asyncio.wait_for(asyncio.gather(*cleanup, return_exceptions=True), 8)
+        finally:
+            for kind in signals:
+                loop.remove_signal_handler(kind)
+
+
 async def main(args):
     if args.self_test:
         verifier, token, second_token, invalid_tokens = access_fixtures()
@@ -435,9 +494,8 @@ async def main(args):
     dashboard = Dashboard(Path(__file__).with_name("dashboard.html").read_bytes())
     run_id = secrets.token_hex(6)
     with socket.socket() as agent_socket, socket.socket() as panel_socket:
-        for listener, selected_port in [(agent_socket, args.port), (panel_socket, args.dashboard_port)]:
-            listener.bind(("127.0.0.1", selected_port))
-            listener.listen(64)
+        agent_socket.bind(("127.0.0.1", args.port))
+        panel_socket.bind(("127.0.0.1", args.dashboard_port))
         host, port = agent_socket.getsockname()
         panel_port = panel_socket.getsockname()[1]
         origin = f"http://{host}:{port}"
@@ -452,34 +510,29 @@ async def main(args):
         )
         gate = AccessGate(app, verifier, dashboard, run_id)
 
-        async def workshop(scope, receive, send):
-            if scope["type"] == "http" and scope["server"][1] == panel_port:
-                await dashboard(scope, receive, send)
-            else:
-                await gate(scope, receive, send)
-
-        server = uvicorn.Server(uvicorn.Config(
-            workshop, host=host, port=port, log_level="critical", access_log=False,
-            proxy_headers=False, backlog=64, limit_concurrency=48,
+        options = {
+            "host": host, "log_level": "critical", "access_log": False,
+            "proxy_headers": False, "timeout_graceful_shutdown": 5,
+        }
+        agent_server = WorkshopServer(uvicorn.Config(
+            gate, port=port, backlog=64, limit_concurrency=AGENT_CONCURRENCY, **options,
         ))
-        serving = asyncio.create_task(server.serve(sockets=[agent_socket, panel_socket]))
-        try:
-            async with asyncio.timeout(8):
-                while not server.started:
-                    if serving.done():
-                        await serving
-                        raise RuntimeError("Servidor local indisponível.")
-                    await asyncio.sleep(.035)
-            assert agent_socket.getsockname()[0] == panel_socket.getsockname()[0] == "127.0.0.1"
+        panel_server = WorkshopServer(uvicorn.Config(
+            dashboard, port=panel_port, backlog=DASHBOARD_CONCURRENCY,
+            limit_concurrency=DASHBOARD_CONCURRENCY, lifespan="off", ws="none", **options,
+        ))
+
+        async def session():
             print(f"Listener: {origin} run={run_id}", flush=True)
             print(f"Painel: {panel_origin}{DASHBOARD_PATH}", flush=True)
             if args.self_test:
                 await verify(origin, advertised, panel_origin, token, second_token, invalid_tokens, gate)
             else:
                 await asyncio.sleep(args.duration)
-        finally:
-            server.should_exit = True
-            await asyncio.wait_for(serving, 8)
+
+        await serve_workshop(
+            [(agent_server, agent_socket), (panel_server, panel_socket)], session,
+        )
     async with httpx.AsyncClient(trust_env=False, timeout=1) as http:
         for url in [origin + CARD_PATH, panel_origin + DASHBOARD_PATH]:
             try:
