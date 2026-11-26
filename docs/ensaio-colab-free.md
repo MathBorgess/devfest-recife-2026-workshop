@@ -29,3 +29,9 @@ Matheus dispensou a exigência de cota Free para o ensaio e autorizou preparar u
 No segundo runtime, a CLI executou a trilha Sem chave inteira com ADK 1.20.0. O notebook retornou `allowed → denied → allowed` e confirmou negação sem conteúdo. Os dois runtimes temporários foram encerrados. Os dois notebooks também passaram em kernels novos no Mac, com a trilha Gemini no controle local sem chave. O teste hospedado cobriu a política dentro do notebook.
 
 A rodada remota segue pendente. O painel administrativo do Cloudflare solicitou login. A configuração proposta usa hostname dedicado, Access limitado à identidade do Matheus e origem A2A em loopback no `codex-backend`. Depois de proteger e ativar a rota, use o notebook MVP com os casos fixos e compare o marcador `X-DevFest-Run` do Colab com a origem. A trilha Sem chave independente segue disponível para a turma.
+
+## Rota autenticada do codex-backend
+
+O hostname escolhido para o piloto individual é `devfest-backend.mathai.com.br`. A aplicação Access foi criada com sessão de 15 minutos, One-time PIN e uma única identidade autorizada. O túnel existente do `codex-backend` recebeu uma rota dedicada para o Agent Card e o RPC, com validação do JWT no conector. A origem isolada escutou em loopback, validou a audiência da aplicação e retornou HTTP 401 sem sessão. Na borda, o Agent Card sem sessão retornou HTTP 302 para o Access.
+
+Para o piloto, abra o notebook MVP e rode somente a seção **Configurar o ambiente opcional** e a célula seguinte. Configure `A2A_DESTINO = "ensaio-backend"`, `AUTH_MODE = "email"`, `RUN_GEMINI = False` e `RUN_A2A_SMOKE = True`. Use o login do Cloudflare Access para esse hostname e informe o token apenas no campo oculto do notebook ou no Secret individual `DEVFEST_BACKEND_ACCESS_TOKEN`. A rodada autenticada deve confirmar os três recibos e o marcador da origem.
