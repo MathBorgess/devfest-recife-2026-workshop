@@ -4,7 +4,7 @@ Os [dois notebooks](../notebooks/) vieram do pacote validado em Jupyter nos dois
 
 | Camada | Resultado |
 | --- | --- |
-| Chrome do Mac → GitHub privado → Colab | Os dois links do [README](../README.md#comece-aqui), fixados no commit, abriram com a sessão Google autorizada. O Colab identificou os dois arquivos como notebooks armazenados no GitHub. |
+| Chrome do Mac → GitHub privado → Colab | Os dois links do [README da época](https://github.com/MathBorgess/devfest-recife-2026-workshop/blob/0d29792/README.md#comece-aqui) abriram com a sessão Google autorizada. O Colab identificou os dois arquivos como notebooks armazenados no GitHub. |
 | Runtime hospedado pela interface | Na trilha Sem chave, as opções mostraram Python 3, CPU selecionada e RAM alta desligada. **Configurações → Assinatura** mostrou Google AI Pro. A sessão ficou desconectada, porque o uso exclusivo do plano gratuito não foi confirmado nessa conta. |
 | CLI a partir do Mac | `colab version` mostrou 0.8.0. `colab usage` autenticou e mostrou saldo positivo de unidades, taxa zero e zero runtimes ativos. A CLI oferece CPU padrão, mas o comando `new` não oferece seleção explícita do plano gratuito. Nenhum runtime foi criado e nenhum notebook foi executado pela CLI. O comando de uso confirma o saldo da CLI, sem identificar seu titular. |
 | Controle local no Mac | Os dois arquivos passaram em kernels novos do Jupyter, com Python 3.12 e Google ADK 1.20.0. Cada execução gerou três recibos: `allowed → denied sem conteúdo → allowed`. A trilha opcional executou seu controle local sem Secret Gemini. |
@@ -24,7 +24,7 @@ Antes do evento, ensaie o upload e a execução da trilha Sem chave em uma conta
 
 ## Ensaio em Colab Pro com CPU padrão · 26/11/2026
 
-Matheus dispensou a exigência de cota Free para o ensaio e autorizou preparar uma rota privada com a própria identidade para teste. A CLI 0.8.0 no Mac provisionou dois runtimes hospedados dedicados em CPU padrão, sem GPU nem RAM alta. O primeiro revelou uma falha de criação do ambiente virtual com Python 3.13. O ajuste no commit `967c870a53672d657628f7662c88e404b635a7cf` permite criar o ambiente sem depender do `ensurepip` do Colab e usa o pip do kernel para instalar o ADK no ambiente isolado. Os links do README apontam para essa revisão.
+Matheus dispensou a exigência de cota Free para o ensaio e autorizou preparar uma rota privada com a própria identidade para teste. A CLI 0.8.0 no Mac provisionou dois runtimes hospedados dedicados em CPU padrão, sem GPU nem RAM alta. O primeiro revelou uma falha de criação do ambiente virtual com Python 3.13. O ajuste no commit `967c870a53672d657628f7662c88e404b635a7cf` permite criar o ambiente sem depender do `ensurepip` do Colab e usa o pip do kernel para instalar o ADK no ambiente isolado. Os links do README apontavam para essa revisão durante o piloto.
 
 No segundo runtime, a CLI executou a trilha Sem chave inteira com ADK 1.20.0. O notebook retornou `allowed → denied → allowed` e confirmou negação sem conteúdo. Os dois runtimes temporários foram encerrados. Os dois notebooks também passaram em kernels novos no Mac, com a trilha Gemini no controle local sem chave. O teste hospedado cobriu a política dentro do notebook.
 
@@ -57,3 +57,11 @@ No Colab, com o Secret atualizado, a mesma chamada pequena de classificação JS
 A chamada curta de verificação no Colab retornou HTTP 200 e um candidato de `gemini-3.8-flash`. Na rodada completa, o ADK validou duas propostas sintéticas, com 71 tokens totais para FAQ e 76 para relatório fictício. Com a identidade autenticada pelo Access, o notebook recebeu três respostas em streaming A2A 1.0: `allowed → denied sem conteúdo → allowed`, com flag no fim. O marcador `289bab147ccd` coincidiu com as três chamadas registradas no `codex-backend`. O painel local contou uma identidade, uma descoberta, duas permissões e uma negação.
 
 O runtime do piloto e a origem temporária foram encerrados. A verificação de sessões no Colab mostrou apenas uma sessão GPU alheia ao ensaio. A política do hostname permaneceu cadastrada e exige PIN. A rodada validou a identidade do apresentador.
+
+## Validação da revisão didática · 26/11/2026
+
+Os notebooks revisados usam células Python editáveis. Em kernels Jupyter novos no Mac, com Python 3.12 e 3.13, os dois passaram nos três casos. O setup instalou o ADK 1.20.0 em diretório temporário quando a dependência estava ausente. Ao editar o nome e o horário do FAQ e reexecutar desde a configuração na mesma sessão, a frase nova apareceu nas duas permissões. O recibo do relatório continha apenas `{'status': 'denied'}`.
+
+A revisão independente reproduziu o percurso local e a instalação em Python 3.13 com Google Auth e GenAI pré-carregados, como aproximação ao ambiente hospedado. Também simulou a extensão com `gemini-4-hydrogen` e confirmou as chamadas de ferramenta, a preservação das assinaturas entre chamadas e os três recibos. O MVP local e o script de contingência passaram nos 12 casos. O teste do campo oculto indisponível indicou o Secret correspondente em cada rota do MVP.
+
+Para concluir o ensaio da versão de envio, falta abrir o arquivo avulso no Colab hospedado com uma pessoa iniciante sem GitHub privado, medir o tempo até o primeiro FAQ e conferir a rede da sala. O piloto remoto registrado acima usou Gemini 3.8 Flash. A chamada real de Gemini 4 Hydrogen na extensão e no MVP ainda está pendente. [Critérios do ensaio](handoff-revisao-workshop.md#aceite-antes-de-distribuir)
