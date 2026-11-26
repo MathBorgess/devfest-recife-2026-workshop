@@ -59,7 +59,7 @@ Use os nomes das células conforme aparecem no Colab. Na fala, explique a sigla 
 - **Tela.** Mostre **Colab hospedado → Cloudflare Access → aplicação no `codex-backend`**. O Mac abre o Colab.
 - **Fala.** “Agora outra máquina recebe o pedido. Vamos comparar o recibo do Colab com o registro do servidor.”
 - **Turma.** Confira se a sequência e o marcador correspondem nos dois lados.
-- **Evidência.** Na demo ao vivo, mostre o marcador que ela gerar. Nos recibos do ensaio, use `289bab147ccd` do piloto com Gemini. O painel registrou **2 permissões e 1 negação**. [Relatório do piloto](ensaio-colab-free.md#piloto-gemini-após-a-recarga--26112026)
+- **Evidência.** Na demo ao vivo, mostre o marcador que ela gerar. Nos recibos do ensaio, use `271c9816d541` da rodada com Gemini 4 Hydrogen. O painel registrou **2 permissões e 1 negação**. [Relatório do ensaio de palco](ensaio-colab-free.md#rodada-de-palco-com-gemini-4-hydrogen)
 - **Para aprofundar.** Pergunte qual identidade o servidor verifica e como separar as tentativas de duas duplas. Mencione o limite de duração.
 - **Se a demo atrasar por dois minutos.** Mostre os recibos já preparados. Aplique o mesmo roteiro de comparação.
 

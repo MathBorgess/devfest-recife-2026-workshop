@@ -42,7 +42,7 @@ A2A é o protocolo Agent2Agent. Nesta demonstração, o notebook envia três ped
 4. Mostre a descoberta do Agent Card, a ficha que descreve o agente. Mostre as três decisões e compare o marcador `X-DevFest-Run` com o da origem.
 5. Se a rodada atrasar por dois minutos, projete os recibos sanitizados e siga para a discussão.
 
-Para mostrar geração, ensaie primeiro Gemini 4 Hydrogen com a credencial do evento. Use `MODEL_ID = "gemini-4-hydrogen"`, `RUN_GEMINI = True` e `RUN_A2A_SMOKE = False`. Prepare o Secret autorizado antes da sessão. A extensão didática já passou com Hydrogen no Colab. Falta repetir com Hydrogen no MVP ligado ao `codex-backend`. Se a geração falhar, siga com casos fixos. [Modelo Gemini 4 Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen)
+Para mostrar geração, use `MODEL_ID = "gemini-4-hydrogen"`, `RUN_GEMINI = True` e `RUN_A2A_SMOKE = False`. Prepare o ambiente e o Secret antes da projeção. No ensaio de 26/11, o Hydrogen gerou as duas propostas e o Colab recebeu as três decisões do `codex-backend` com o marcador `271c9816d541`. A flag apareceu no último FAQ. Se a geração falhar, siga com os casos fixos. [Evidência do ensaio de palco](docs/ensaio-colab-free.md#rodada-de-palco-com-gemini-4-hydrogen)
 
 Em 26/11, a rodada com casos fixos passou com o marcador `01a1f8755573`. Outra rodada com Gemini 3.8 Flash passou com o marcador `289bab147ccd`. Na segunda, a origem registrou uma identidade, uma descoberta, duas permissões e uma negação. A última resposta trouxe a flag do MVP, um comprovante da sequência. O relatório registra a execução em Colab Pro com `CPU` padrão e o encerramento dos recursos temporários. [Evidência do piloto](docs/ensaio-colab-free.md#piloto-gemini-após-a-recarga--26112026)
 

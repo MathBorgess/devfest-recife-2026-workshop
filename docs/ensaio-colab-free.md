@@ -78,4 +78,20 @@ Ajustei a célula de preparação para reutilizar o ADK presente e baixar o 1.20
 | Relatório fictício | Apenas `{'status': 'denied'}` |
 | Segundo FAQ | `allowed`, com o mesmo horário |
 
-O Secret voltou a ficar desabilitado para a cópia de teste, e o runtime temporário foi encerrado. Este ensaio cobre a API Gemini e a regra dentro da extensão. O teste com uma dupla iniciante e a rodada Hydrogen do MVP com A2A no `codex-backend` seguem pendentes.
+O Secret voltou a ficar desabilitado para a cópia de teste, e o runtime temporário foi encerrado. Este ensaio cobre a API Gemini e a regra dentro da extensão. O teste com uma dupla iniciante segue pendente. A seção seguinte registra o ensaio Hydrogen com A2A.
+
+## Rodada de palco com Gemini 4 Hydrogen
+
+Em 26/11/2026, abri o MVP da revisão `c89d79a` no Chrome do Mac. Ele rodou no Colab hospedado com CPU e RAM padrão e instalou ADK 2.14.1, GenAI 2.34.0 e A2A SDK 1.3.1 em um ambiente isolado. A origem temporária da mesma revisão rodou em loopback no `codex-backend`. O Cloudflare Access autenticou a identidade do apresentador pela rota existente.
+
+O `gemini-4-hydrogen` gerou duas propostas válidas. A API informou 357 tokens totais para o FAQ e 353 para o relatório fictício. O Colab descobriu o Agent Card e confirmou três respostas A2A 1.0 em streaming SSE.
+
+| Pedido | Resultado verificado no notebook |
+| --- | --- |
+| Primeiro FAQ | Permitido, com o texto fictício |
+| Relatório fictício | Apenas `{"status": "denied"}` |
+| Segundo FAQ | Permitido, com o texto fictício e a flag sintética |
+
+O marcador `271c9816d541` coincidiu no Colab e nos três RPCs da origem. O painel local passou de zero para uma identidade, uma descoberta, duas permissões e uma negação. A origem foi encerrada e as portas de loopback ficaram sem listener. O Secret foi desabilitado para a cópia de ensaio, o runtime Colab foi encerrado e o token temporário foi retirado da área de transferência.
+
+A rodada validou o caminho de palco com a identidade do apresentador. Para a turma, ainda faltam o ensaio com uma dupla iniciante, a rede da sala e a validação de identidade, isolamento e capacidade caso a organização opte por uma rodada remota. [Roteiro do apresentador](../LEIA-ME-apresentador.md#demonstração-a2a-no-codex-backend)
