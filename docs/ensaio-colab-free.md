@@ -47,3 +47,7 @@ O ensaio usou os casos fixos, com Gemini desligado. O runtime Colab foi desconec
 A aplicação de ensaio passou a aceitar qualquer e-mail mediante One-time PIN, conforme autorizado. A política é `DevFest Backend PIN por e-mail` e está associada apenas a `devfest-backend.mathai.com.br`. O novo piloto autenticado em Colab Pro CPU padrão chegou ao Agent Card. O painel da origem `d782f16ee5e0` registrou uma identidade e uma descoberta.
 
 Com o Secret autorizado, o MVP chamou `gemini-3.8-flash`. A Gemini API retornou HTTP 503 e a repetição também retornou HTTP 503. O modelo não produziu propostas e a origem registrou zero decisões nessa rodada. O caminho sem Secret seleciona os casos fixos por padrão quando Gemini está habilitado e a chave está ausente, vazia ou sem acesso. Essa seleção foi verificada localmente com entradas simuladas. O ensaio remoto anterior com casos fixos permanece como evidência do transporte. A origem temporária foi encerrada ao fim do piloto. A política por PIN segue cadastrada.
+
+### Reteste com a chave Gemini atualizada · 26/11/2026
+
+No Colab, com o Secret atualizado, a mesma chamada pequena de classificação JSON ao endpoint `generateContent` retornou HTTP 402 tanto para `gemini-3.8-flash` quanto para `gemini-3.1-flash-lite`. Nenhum dos dois produziu uma proposta. A comparação foi direta com a API e não iniciou outra rodada A2A. O próximo diagnóstico é conferir o projeto vinculado à chave e seu estado de cobrança no AI Studio. [Erros da Gemini API](https://aistudio.google.com/docs/api-errors)
