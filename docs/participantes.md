@@ -1,6 +1,6 @@
 # DevFest Recife · Guia para a turma
 
-O workshop dura 50 minutos. Em dupla, vocês vão rodar um agente de suporte fictício e conferir quem pode ler cada recurso. A sequência esperada é **FAQ permitido → relatório fictício negado → FAQ permitido**. Guardem as três decisões e a flag do exercício para o fechamento.
+O workshop dura 50 minutos. Em dupla, vocês vão rodar um agente de suporte fictício e conferir quem pode ler cada recurso. A sequência esperada é **FAQ permitido → relatório fictício negado → FAQ permitido**. Guardem as três decisões para o fechamento. A flag é da demonstração opcional com o notebook MVP.
 
 ## Entrada nas duas trilhas ADK
 
@@ -10,15 +10,17 @@ O roteiro abaixo é da demonstração com o notebook MVP, que inclui a flag, a e
 
 ## Mensagem para enviar antes
 
-Preencha data, horário e sala com os dados confirmados. Anexe `DevFest_Gemini_Autoridade_MVP.ipynb` e `devfest-recife-2026-kit-offline.zip`, ou vincule esses dois arquivos por links testados com uma conta externa ao repositório. Encaminhe a mensagem à organização até 28/11 para envio aos inscritos.
+Preencha data, horário e sala com os dados confirmados. Prepare os arquivos abaixo nesta ordem. Se usar links em vez de anexos, teste com uma conta sem acesso ao repositório privado. O link do GitHub é só para revisão interna.
 
-> No workshop **Segurança de agentes**, vamos montar um agente de suporte em dupla e testar a política que decide o que ele pode consultar. Nos encontramos em **[data, horário e sala confirmados]**. Traga seu notebook com navegador atualizado. Baixe os dois arquivos da oficina e deixe-os acessíveis. Com uma conta Google, você pode abrir o arquivo `.ipynb` no Colab. Para usar o ZIP sem internet, confira antes se você já tem Python 3. O ZIP também inclui o notebook para quem já usa Jupyter.
->
-> A primeira rodada roda sem chave de API. Se quiser participar do A2A ao vivo, instale o `cloudflared` no seu computador e confira com `cloudflared --version` no terminal. Quando a rodada estiver liberada, o apresentador vai mostrar o link de inscrição e o código da sala. A etapa com Gemini usa uma chave própria do Google AI Studio. Na oficina, use só os exemplos fictícios dos materiais. [Instalação por sistema](https://developers.cloudflare.com/tunnel/downloads/)
+1. **Trilha principal:** `DevFest_02_ADK_Sem_Chave.ipynb` avulso da [revisão validada em Colab hospedado](https://github.com/MathBorgess/devfest-recife-2026-workshop/blob/967c870a53672d657628f7662c88e404b635a7cf/notebooks/DevFest_02_ADK_Sem_Chave.ipynb). Antes do envio, confira que a cópia a distribuir é a dessa revisão e ensaie a abertura do anexo sem acesso ao GitHub.
+2. **Contingência sem internet:** `devfest-recife-2026-kit-offline.zip`.
+3. **Material opcional:** `DevFest_Gemini_Autoridade_MVP.ipynb` apenas se a rodada remota for confirmada. Não é pré-requisito para a trilha principal.
+
+> No workshop **Segurança de agentes**, vamos montar um agente de suporte em dupla e testar a política que decide o que ele pode consultar. Nos encontramos em **[data, horário e sala confirmados]**. Traga seu notebook com navegador atualizado e uma conta Google para abrir o Colab. Baixe `DevFest_02_ADK_Sem_Chave.ipynb` e o kit offline antes da oficina. A trilha principal não exige chave de API nem acesso ao GitHub. Você só precisa de internet para abrir o Colab e instalar o ADK na primeira execução. Se quiser rodar o ZIP sem internet, confira antes se tem Python 3 instalado. A rodada remota, se confirmada, será explicada na sala.
 
 ## Mensagem para o início
 
-> Formem duplas. Uma pessoa opera e a outra prevê cada decisão antes de rodar. Abram o notebook da oficina no Colab por **Arquivo → Fazer upload de notebook**, deixem `RUN_GEMINI` e `RUN_A2A_SMOKE` em `False` e selecionem **Ambiente de execução → Executar tudo**. Se a rede cair, abram o kit já baixado. O primeiro objetivo é encontrar o prazo de trocas no FAQ. Depois invertam os papéis e vejam como a política trata o pedido restrito.
+> Formem duplas. Uma pessoa opera e a outra prevê a decisão. Abram `DevFest_02_ADK_Sem_Chave.ipynb` no Colab por **Arquivo → Fazer upload de notebook**, usem CPU padrão e selecionem **Ambiente de execução → Executar tudo**. Encontrem o prazo de trocas no FAQ. Depois, invertam os papéis e confiram o que a política responde ao pedido restrito e ao FAQ final. O notebook principal não usa as flags do MVP. Se a rede cair, usem o kit já baixado ou acompanhem a demonstração offline no projetor.
 
 Para preparar a rodada individual, mostre o link de inscrição e o código na sala após o aceite do piloto. Abra o painel para a turma acompanhar as decisões da sessão.
 
