@@ -13,7 +13,7 @@ Até o minuto 20, cada dupla monta um agente de suporte e lê seu aviso de atend
 - Em uma sessão nova do Colab, selecione `CPU` como processador, execute pela ordem das células e confira os três recibos. Repita após reiniciar.
 - Limpe as saídas do notebook de envio e registre o hash da cópia. Teste o pacote offline com a rede desligada.
 
-A trilha da turma é [DevFest_02_ADK_Sem_Chave.ipynb](notebooks/DevFest_02_ADK_Sem_Chave.ipynb). Ela usa o Kit de Desenvolvimento de Agentes do Google (ADK). Cada dupla edita a resposta a uma pergunta frequente (FAQ), monta o agente e roda os três casos. O Colab e a instalação do ADK usam internet. Depois da prática principal, a extensão usa Gemini 4 Hydrogen (`gemini-4-hydrogen`) com chave individual. [Notebook da extensão](notebooks/DevFest_01_ADK_Gemini.ipynb) · [Modelo Gemini 4 Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen)
+A trilha da turma é [DevFest_02_ADK_Sem_Chave.ipynb](notebooks/DevFest_02_ADK_Sem_Chave.ipynb). Ela usa o Kit de Desenvolvimento de Agentes do Google (ADK). Cada dupla edita a resposta a uma pergunta frequente (FAQ), monta o agente e roda os três casos. O Colab usa internet. A primeira célula baixa o ADK somente se o ambiente ainda não o tiver. Depois da prática principal, a extensão usa Gemini 4 Hydrogen (`gemini-4-hydrogen`) com chave individual. [Notebook da extensão](notebooks/DevFest_01_ADK_Gemini.ipynb) · [Modelo Gemini 4 Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen)
 
 ## Roteiro de 50 minutos
 
@@ -42,7 +42,7 @@ A2A é o protocolo Agent2Agent. Nesta demonstração, o notebook envia três ped
 4. Mostre a descoberta do Agent Card, a ficha que descreve o agente. Mostre as três decisões e compare o marcador `X-DevFest-Run` com o da origem.
 5. Se a rodada atrasar por dois minutos, projete os recibos sanitizados e siga para a discussão.
 
-Para mostrar geração, ensaie primeiro Gemini 4 Hydrogen com a credencial do evento. Use `MODEL_ID = "gemini-4-hydrogen"`, `RUN_GEMINI = True` e `RUN_A2A_SMOKE = False`. Prepare o Secret autorizado antes da sessão. A validação ao vivo está pendente. Se a geração falhar, siga com casos fixos. [Modelo Gemini 4 Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen)
+Para mostrar geração, ensaie primeiro Gemini 4 Hydrogen com a credencial do evento. Use `MODEL_ID = "gemini-4-hydrogen"`, `RUN_GEMINI = True` e `RUN_A2A_SMOKE = False`. Prepare o Secret autorizado antes da sessão. A extensão didática já passou com Hydrogen no Colab. Falta repetir com Hydrogen no MVP ligado ao `codex-backend`. Se a geração falhar, siga com casos fixos. [Modelo Gemini 4 Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen)
 
 Em 26/11, a rodada com casos fixos passou com o marcador `01a1f8755573`. Outra rodada com Gemini 3.8 Flash passou com o marcador `289bab147ccd`. Na segunda, a origem registrou uma identidade, uma descoberta, duas permissões e uma negação. A última resposta trouxe a flag do MVP, um comprovante da sequência. O relatório registra a execução em Colab Pro com `CPU` padrão e o encerramento dos recursos temporários. [Evidência do piloto](docs/ensaio-colab-free.md#piloto-gemini-após-a-recarga--26112026)
 

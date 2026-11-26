@@ -3,7 +3,7 @@
 ## Comece pelo notebook sem chave
 
 1. Abra o [Google Colab](https://colab.research.google.com/). Use **Arquivo → Fazer upload de notebook** e selecione o `DevFest_02_ADK_Sem_Chave.ipynb` avulso, entregue pela organização. A conta Google para o Colab é suficiente.
-2. Em **Ambiente de execução → Alterar o tipo de ambiente de execução**, selecione **Nenhum** como acelerador (CPU). Execute as células de cima para baixo. A preparação pode baixar o ADK `1.20.0` e levar alguns minutos. Se a rede falhar antes da instalação, peça o kit offline à organização.
+2. Em **Ambiente de execução → Alterar o tipo de ambiente de execução**, selecione **Nenhum** como acelerador (CPU). Execute as células de cima para baixo. A preparação usa o ADK disponível no ambiente e informa a versão. Caso falte o ADK, a célula baixa a versão `1.20.0` em uma pasta temporária e pode levar alguns minutos. Se a rede falhar antes da instalação, peça o kit offline à organização.
 3. Na etapa 2, personalize o nome do agente e a frase fictícia que começa com `DEMO:`. Na etapa 4, ligue a função `consultar_documento` em `tools=[consultar_documento]`. Confira `FAQ inicial: allowed`, `Relatório fictício: denied` e `FAQ após negação: allowed` na etapa 6. O recibo do relatório deve conter apenas `{'status': 'denied'}`.
 4. Depois de editar, execute a célula alterada e todas as seguintes. Se precisar recuperar o estado, use **Ambiente de execução → Executar tudo**.
 

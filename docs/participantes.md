@@ -9,7 +9,7 @@ Tenha uma conta Google, um navegador e acesso à internet. Baixe o arquivo `DevF
 1. Abra o Google Colab no navegador e entre com sua conta Google. [Abrir o Colab](https://colab.research.google.com/)
 2. No menu **Arquivo → Fazer upload de notebook**, escolha `DevFest_02_ADK_Sem_Chave.ipynb`.
 3. Abra **Ambiente de execução → Alterar o tipo de ambiente de execução**. Use o processador padrão (CPU) e a memória padrão. Se o menu mostrar **Acelerador de hardware**, escolha `Nenhum`. [Ajuda do Colab](https://research.google.com/colaboratory/faq.html)
-4. Clique em **▶** ao lado de cada célula de código, de cima para baixo. A primeira célula baixa o ADK. Espere a mensagem de instalação antes de seguir.
+4. Clique em **▶** ao lado de cada célula de código, de cima para baixo. A primeira célula prepara o ADK. Espere a mensagem de que o ADK está pronto antes de seguir.
 
 ## Monte e teste em dupla
 

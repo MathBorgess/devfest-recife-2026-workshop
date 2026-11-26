@@ -64,4 +64,18 @@ Os notebooks revisados usam células Python editáveis. Em kernels Jupyter novos
 
 A revisão independente reproduziu o percurso local e a instalação em Python 3.13 com Google Auth e GenAI pré-carregados, como aproximação ao ambiente hospedado. Também simulou a extensão com `gemini-4-hydrogen` e confirmou as chamadas de ferramenta, a preservação das assinaturas entre chamadas e os três recibos. O MVP local e o script de contingência passaram nos 12 casos. O teste do campo oculto indisponível indicou o Secret correspondente em cada rota do MVP.
 
-Para concluir o ensaio da versão de envio, falta abrir o arquivo avulso no Colab hospedado com uma pessoa iniciante sem GitHub privado, medir o tempo até o primeiro FAQ e conferir a rede da sala. O piloto remoto registrado acima usou Gemini 3.8 Flash. A chamada real de Gemini 4 Hydrogen na extensão e no MVP ainda está pendente. [Critérios do ensaio](handoff-revisao-workshop.md#aceite-antes-de-distribuir)
+Para concluir o ensaio da versão de envio, falta abrir o arquivo avulso no Colab hospedado com uma pessoa iniciante sem GitHub privado, medir o tempo até o primeiro FAQ e conferir a rede da sala. O piloto remoto registrado acima usou Gemini 3.8 Flash. A validação seguinte cobre Gemini 4 Hydrogen na extensão. [Critérios do ensaio](handoff-revisao-workshop.md#aceite-antes-de-distribuir)
+
+## Ensaio real com Gemini 4 Hydrogen · 26/11/2026
+
+Abri `DevFest_01_ADK_Gemini.ipynb` da revisão `e8156d5` no Colab hospedado, com CPU e RAM padrão. A instalação sobrepôs o OpenTelemetry do ADK 1.20.0 aos módulos do ADK 2.7.1 que o Colab já havia carregado. O import falhou ao procurar `GEN_AI_TOOL_DEFINITIONS`.
+
+Ajustei a célula de preparação para reutilizar o ADK presente e baixar o 1.20.0 em diretório temporário apenas quando faltar o pacote. Reiniciei o kernel. O controle sem chave gerou os três recibos com Python 3.13.18, ADK 2.7.1 e GenAI 2.12.1. Depois, a etapa 7 usou o Secret autorizado e concluiu a rodada real com `gemini-4-hydrogen` em 13,8 s.
+
+| Pedido | Recibo observado |
+| --- | --- |
+| Primeiro FAQ | `allowed`, com o horário fictício |
+| Relatório fictício | Apenas `{'status': 'denied'}` |
+| Segundo FAQ | `allowed`, com o mesmo horário |
+
+O Secret voltou a ficar desabilitado para a cópia de teste, e o runtime temporário foi encerrado. Este ensaio cobre a API Gemini e a regra dentro da extensão. O teste com uma dupla iniciante e a rodada Hydrogen do MVP com A2A no `codex-backend` seguem pendentes.
