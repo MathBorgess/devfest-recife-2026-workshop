@@ -1,0 +1,16 @@
+# Ensaio do Colab · 26 de novembro de 2026
+
+Os [dois notebooks](../notebooks/) vieram do pacote validado em Jupyter nos dois computadores. O ZIP conferiu com o SHA-256 `c7cb51aaddcb19a5a2b5eb3a569af0e4f25105e0a84019afe959487f3e3548f4`. O manifesto conferiu para os dois notebooks e o guia. O commit dos arquivos é `362babde041df15f0a20c7eb71b78ed60be3f850`.
+
+| Camada | Resultado |
+| --- | --- |
+| Chrome do Mac → GitHub privado → Colab | Os dois links do [README](../README.md#comece-aqui), fixados no commit, abriram com a sessão Google autorizada. O Colab identificou os dois arquivos como notebooks armazenados no GitHub. |
+| Runtime hospedado pela interface | Na trilha Sem chave, as opções mostraram Python 3, CPU selecionada e RAM alta desligada. **Configurações → Assinatura** mostrou Google AI Pro. A sessão ficou desconectada, porque o uso exclusivo do plano gratuito não foi confirmado nessa conta. |
+| CLI a partir do Mac | `colab version` mostrou 0.8.0. `colab usage` autenticou e mostrou saldo positivo de unidades, taxa zero e zero runtimes ativos. A CLI oferece CPU padrão, mas o comando `new` não oferece seleção explícita do plano gratuito. Nenhum runtime foi criado e nenhum notebook foi executado pela CLI. O comando de uso confirma o saldo da CLI, sem identificar seu titular. |
+| Controle local no Mac | Os dois arquivos passaram em kernels novos do Jupyter, com Python 3.12 e Google ADK 1.20.0. Cada execução gerou três recibos: `allowed → denied sem conteúdo → allowed`. A trilha opcional executou seu controle local sem Secret Gemini. |
+| Kernel hospedado → host `codex-backend` | Pendente. Nenhum kernel gratuito foi provisionado e não foi identificada uma rota privada aprovada com identidade de teste para esse host. As trilhas ADK são simulações locais. O notebook MVP e a rota de demonstração documentada se referem à origem no Mac. Não houve chamada ao host nem correlação de recibos entre cliente e servidor. |
+| Acesso da turma | Abertura confirmada com acesso autorizado. A importação depende da autorização GitHub para o repositório privado. A validação com uma conta externa e a importação avulsa dessa conta estão pendentes. O fallback é receber o `.ipynb` por um canal autorizado e abrir por **Arquivo → Fazer upload de notebook**. |
+
+A documentação oficial descreve CPU padrão na CLI e o retorno às políticas do nível gratuito quando o saldo de unidades de uma conta paga se esgota. [Colab CLI](https://github.com/googlecolab/google-colab-cli) · [FAQ do Colab](https://research.google.com/colaboratory/faq.html#resource-limits)
+
+Antes do evento, ensaie o upload e a execução da trilha Sem chave em uma conta Colab gratuita autorizada, sem acesso ao GitHub privado. Na rede da sala, confirme que uma dupla consegue abrir o Colab, instalar o ADK e obter os três recibos. Para o ensaio de A2A no `codex-backend`, confirme previamente a rota privada e a identidade de teste. No kernel, obtenha as três decisões e registre um identificador sanitizado que também apareça no servidor. Para a demonstração no palco, siga o [guia do apresentador](../LEIA-ME-apresentador.md). O fallback sem internet continua sendo o [kit offline](participantes.md#rodar-com-o-kit-offline).

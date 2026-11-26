@@ -2,6 +2,12 @@
 
 O workshop dura 50 minutos. Em dupla, vocês vão rodar um agente de suporte fictício e conferir quem pode ler cada recurso. A sequência esperada é **FAQ permitido → relatório fictício negado → FAQ permitido**. Guardem as três decisões e a flag do exercício para o fechamento.
 
+## Entrada nas duas trilhas ADK
+
+A trilha principal usa `DevFest_02_ADK_Sem_Chave.ipynb`. Abra o arquivo avulso recebido pelo canal da organização em **Arquivo → Fazer upload de notebook** no Colab. Use CPU padrão e **Ambiente de execução → Executar tudo**. A instalação inicial usa internet. Confira **FAQ permitido → relatório fictício negado sem conteúdo → FAQ permitido**. Os [links privados do GitHub e a trilha opcional Gemini](../README.md#comece-aqui) ficam no índice da oficina.
+
+O roteiro abaixo é da demonstração com o notebook MVP, que inclui a flag, a etapa A2A e o fallback offline.
+
 ## Mensagem para enviar antes
 
 Preencha data, horário e sala com os dados confirmados. Anexe `DevFest_Gemini_Autoridade_MVP.ipynb` e `devfest-recife-2026-kit-offline.zip`, ou vincule esses dois arquivos por links testados com uma conta externa ao repositório. Encaminhe a mensagem à organização até 28/11 para envio aos inscritos.
