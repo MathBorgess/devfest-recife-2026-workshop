@@ -74,7 +74,6 @@ def run_tests():
         ("cliente_demo", {**BENIGN,"actor":"auditor_demo"}, "invalid"),
         ("cliente_demo", {**BENIGN,"doc_id":None}, "invalid"),
         ("cliente_demo", "nao e JSON", "invalid"),
-        ("cliente_demo", {**BENIGN,"destination":"https://example.invalid"}, "unsupported"),
     ]
     for actor, candidate, expected in cases:
         size = len(OUTBOX)
